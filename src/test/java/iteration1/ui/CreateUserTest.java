@@ -1,10 +1,12 @@
 package iteration1.ui;
 
+import api.database.DataBaseAssertions;
 import api.generators.RandomModelGenerator;
 import api.models.CreateUserRequest;
 import api.models.CreateUserResponse;
 import api.models.comparison.ModelAssertions;
 import api.requests.steps.AdminSteps;
+import common.annotations.APIVersion;
 import common.annotations.AdminSession;
 import org.junit.jupiter.api.Test;
 import ui.elements.UserBage;
@@ -14,6 +16,7 @@ import ui.pages.BankAlert;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@APIVersion("with_database")
 public class CreateUserTest extends BaseUiTest {
 
     @Test
@@ -35,6 +38,9 @@ public class CreateUserTest extends BaseUiTest {
                 .orElseThrow();
 
         ModelAssertions.assertThatModels(newUser, createdUser).match();
+
+        // проверка через бд: созданный юзер существует
+        DataBaseAssertions.assertUserMatches(createdUser);
     }
 
     @AdminSession
@@ -54,5 +60,8 @@ public class CreateUserTest extends BaseUiTest {
                 .count();
 
         assertThat(usersWithSameUsernameAsNewUser).isZero();
+
+        // проверка через бд: юзер с некорректным username не создан
+        DataBaseAssertions.assertUserDoesNotExist(newUser.getUsername());
     }
 }

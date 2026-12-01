@@ -1,6 +1,8 @@
 package iteration1.ui;
 
+import api.database.DataBaseAssertions;
 import api.models.CreateAccountResponse;
+import common.annotations.APIVersion;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import common.utils.RetryUtils;
@@ -12,6 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@APIVersion("with_database")
 public class CreateAccountTest extends BaseUiTest {
     @Test
     @UserSession
@@ -31,5 +34,8 @@ public class CreateAccountTest extends BaseUiTest {
                 + createdAccounts.getFirst().getAccountNumber());
 
         assertThat(createdAccounts.getFirst().getBalance()).isZero();
+
+        // проверка через бд: созданный счет существует
+        DataBaseAssertions.assertAccountMatches(createdAccounts.getFirst());
     }
 }

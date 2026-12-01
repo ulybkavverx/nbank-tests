@@ -10,10 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class DepositMoneyRequest extends BaseModel {
-
     // id аккаунта, на который зачисляем деньги
     private long id;
-
     // сумма пополнения
     private double balance;
 }

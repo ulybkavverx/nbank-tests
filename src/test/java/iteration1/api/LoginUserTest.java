@@ -1,17 +1,21 @@
 package iteration1.api;
 
+import api.database.DataBaseAssertions;
 import api.models.CreateUserRequest;
 import api.models.CreateUserResponse;
 import api.models.LoginUserRequest;
-import org.hamcrest.Matchers;
-import org.junit.jupiter.api.Test;
+import api.models.UserRole;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.skelethon.requesters.ValidatedCrudRequester;
 import api.requests.steps.AdminSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
+import common.annotations.APIVersion;
+import org.hamcrest.Matchers;
+import org.junit.jupiter.api.Test;
 
+@APIVersion("with_database")
 public class LoginUserTest extends BaseTest {
 
     @Test
@@ -25,6 +29,12 @@ public class LoginUserTest extends BaseTest {
                 Endpoint.LOGIN,
                 ResponseSpecs.requestReturnsOK())
                 .post(userRequest);
+
+        // проверка через бд: админ существует
+        DataBaseAssertions.assertUserExists(
+                RequestSpecs.ADMIN_USERNAME,
+                UserRole.ADMIN
+        );
     }
 
     @Test
@@ -36,5 +46,11 @@ public class LoginUserTest extends BaseTest {
                 ResponseSpecs.requestReturnsOK())
                 .post(LoginUserRequest.builder().username(userRequest.getUsername()).password(userRequest.getPassword()).build())
                 .header(RequestSpecs.AUTHORIZATION_HEADER, Matchers.notNullValue());
+
+        // проверка через бд: юзер существует
+        DataBaseAssertions.assertUserExists(
+                userRequest.getUsername(),
+                UserRole.USER
+        );
     }
 }

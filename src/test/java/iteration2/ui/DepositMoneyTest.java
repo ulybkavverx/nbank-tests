@@ -1,7 +1,9 @@
 package iteration2.ui;
 
+import api.database.DataBaseAssertions;
 import api.generators.RandomData;
 import api.models.CreateAccountResponse;
+import common.annotations.APIVersion;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import iteration1.ui.BaseUiTest;
@@ -11,6 +13,7 @@ import ui.pages.DepositPage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@APIVersion("with_database")
 public class DepositMoneyTest extends BaseUiTest {
     private static final double MAX_DEPOSIT_AMOUNT = 5000.00;
     private static final double INVALID_DEPOSIT_AMOUNT = MAX_DEPOSIT_AMOUNT + 0.01;
@@ -24,8 +27,9 @@ public class DepositMoneyTest extends BaseUiTest {
         // создание счета через api
         CreateAccountResponse account = SessionStorage.getSteps().createAccount();
 
-        // получение баланса ДО пополнения через api
+        // получение баланса ДО пополнения через api и бд
         double balanceBefore = SessionStorage.getSteps().getAccountBalance(account.getId());
+        DataBaseAssertions.assertAccountBalance(account.getId(), balanceBefore);
 
         // пополнение счета через ui
         new DepositPage().open()
@@ -35,11 +39,12 @@ public class DepositMoneyTest extends BaseUiTest {
                 .deposit()
                 .checkAlertMessageAndAccept(BankAlert.DEPOSIT_SUCCESSFULLY.getMessage());
 
-        // получение баланса ПОСЛЕ пополнения
+        // получение баланса ПОСЛЕ пополнения через api и проверка, что баланс увеличился ровно на сумму депозита
         double balanceAfter = SessionStorage.getSteps().getAccountBalance(account.getId());
-
-        // проверка, что баланс увеличился ровно на сумму депозита
         assertEquals(balanceBefore + amount, balanceAfter, 0.001);
+
+        // проверка баланса ПОСЛЕ пополнения через бд
+        DataBaseAssertions.assertAccountBalance(account.getId(), balanceBefore + amount);
     }
 
     @Test
@@ -51,8 +56,9 @@ public class DepositMoneyTest extends BaseUiTest {
         // создание счета через api
         CreateAccountResponse account = SessionStorage.getSteps().createAccount();
 
-        // получение баланса ДО пополнения через api
+        // получение баланса ДО пополнения через api и бд
         double balanceBefore = SessionStorage.getSteps().getAccountBalance(account.getId());
+        DataBaseAssertions.assertAccountBalance(account.getId(), balanceBefore);
 
         // пополнение счета через ui
         new DepositPage().open()
@@ -62,11 +68,12 @@ public class DepositMoneyTest extends BaseUiTest {
                 .deposit()
                 .checkAlertMessageAndAccept(BankAlert.DEPOSIT_SUCCESSFULLY.getMessage());
 
-        // получение баланса ПОСЛЕ пополнения
+        // получение баланса ПОСЛЕ пополнения через api и проверка, что баланс увеличился ровно на сумму депозита
         double balanceAfter = SessionStorage.getSteps().getAccountBalance(account.getId());
-
-        //проверка, что баланс увеличился ровно на сумму депозита
         assertEquals(balanceBefore + amount, balanceAfter, 0.001);
+
+        // проверка баланса после пополнения через бд
+        DataBaseAssertions.assertAccountBalance(account.getId(), balanceBefore + amount);
     }
 
     @Test
@@ -75,8 +82,9 @@ public class DepositMoneyTest extends BaseUiTest {
         // создание счета через api
         CreateAccountResponse account = SessionStorage.getSteps().createAccount();
 
-        // получение баланса акка ДО пополнения через api
+        // получение баланса акка ДО пополнения через api и бд
         double balanceBefore = SessionStorage.getSteps().getAccountBalance(account.getId());
+        DataBaseAssertions.assertAccountBalance(account.getId(), balanceBefore);
 
         // пополнение счета через ui
         new DepositPage().open()
@@ -85,10 +93,11 @@ public class DepositMoneyTest extends BaseUiTest {
                 .deposit()
                 .checkAlertMessageAndAccept(BankAlert.DEPOSIT_LESS_OR_EQUALS_TO_5000$.getMessage());
 
-        // получение баланса ПОСЛЕ НЕудачной попытки пополнения
+        // получение баланса ПОСЛЕ НЕудачной попытки пополнения через api и проверка, что баланс не изменился
         double balanceAfter = SessionStorage.getSteps().getAccountBalance(account.getId());
-
-        // проверка, что баланс не изменился
         assertEquals(balanceBefore, balanceAfter, 0.001);
+
+        // проверка, что баланс не изменился через бд
+        DataBaseAssertions.assertAccountBalanceUnchanged(account.getId(), balanceBefore);
     }
 }

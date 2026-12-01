@@ -1,26 +1,30 @@
 package iteration2.api;
 
+import api.dao.UserDao;
 import api.generators.RandomData;
-import iteration1.api.BaseTest;
 import api.models.ChangeUserNameRequest;
 import api.models.ChangeUserNameResponse;
 import api.models.Customer;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.skelethon.requesters.ValidatedCrudRequester;
+import api.requests.steps.DataBaseSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
+import common.annotations.APIVersion;
+import iteration1.api.BaseTest;
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import api.requests.skelethon.Endpoint;
-import api.requests.skelethon.requesters.CrudRequester;
-import api.requests.skelethon.requesters.ValidatedCrudRequester;
-import api.specs.RequestSpecs;
-import api.specs.ResponseSpecs;
 
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 // наследование от BaseTest, чтобы использовать мягкие проверки softly
+@APIVersion("with_database")
 public class ChangeUserNameTest extends BaseTest {
 
     // данные существующего юзера, от имени которого выполняются запросы
@@ -30,7 +34,6 @@ public class ChangeUserNameTest extends BaseTest {
     // позитивный тест: проверка успешное изменение имени
     @Test
     public void userCanChangeNameWithCorrectData() {
-
         // генерация имени
         String newName = RandomData.randomValidFullName();
 
@@ -54,6 +57,12 @@ public class ChangeUserNameTest extends BaseTest {
 
         // проверка, что сервер вернул новое имя
         softly.assertThat(response.getCustomer().getName()).isEqualTo(request.getName());
+
+        // проверка, что новое имя сохранилось в бд
+        UserDao userDao = DataBaseSteps.getUserByUsername(USERNAME);
+        softly.assertThat(userDao.getName())
+                .as("Имя пользователя в БД после успешного изменения")
+                .isEqualTo(newName);
     }
 
     // источник тестовых данных для негативных проверок
@@ -71,7 +80,6 @@ public class ChangeUserNameTest extends BaseTest {
     @ParameterizedTest
     @MethodSource("invalidNames")
     public void userCannotChangeNameWithInvalidData(String name, int expectedStatusCode) {
-
         // получение тек профиля пользователя до попытки изменения имени
         Customer profileBefore =
                 new ValidatedCrudRequester<Customer>(
@@ -84,8 +92,13 @@ public class ChangeUserNameTest extends BaseTest {
         assertThat(profileBefore).isNotNull();
         assertThat(profileBefore.getName()).isNotBlank();
 
-        // сохранение тек имени пользователя
+        // получение имени пользователя из бд до изменения
+        UserDao userBefore = DataBaseSteps.getUserByUsername(USERNAME);
         String currentName = profileBefore.getName();
+
+        softly.assertThat(userBefore.getName())
+                .as("Имя пользователя в БД до изменения")
+                .isEqualTo(currentName);
 
         // создание запрос с именем из набора тестовых данных
         ChangeUserNameRequest request = ChangeUserNameRequest.builder()
@@ -107,9 +120,16 @@ public class ChangeUserNameTest extends BaseTest {
                         ResponseSpecs.requestReturnsOK()
                 ).get(Customer.class);
 
-        // проверка, что некорректный запрос не изменил имя пользователя
+        // получение пользователя из бд после попытки изменения имени
+        UserDao userAfter = DataBaseSteps.getUserByUsername(USERNAME);
+
+        // проверка, что некорректный запрос не изменил имя пользователя в api и бд
         softly.assertThat(profileAfter.getName())
-                .as("Имя пользователя не должно измениться после запроса с некорректным именем")
+                .as("Имя пользователя не должно измениться через API")
                 .isEqualTo(currentName);
+
+        softly.assertThat(userAfter.getName())
+                .as("Имя пользователя не должно измениться через БД")
+                .isEqualTo(userBefore.getName());
     }
 }

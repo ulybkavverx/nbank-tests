@@ -1,17 +1,20 @@
 package iteration2.api;
 
+import api.database.DataBaseAssertions;
 import api.generators.RandomData;
-import iteration1.api.BaseTest;
 import api.models.Account;
 import api.models.CreateUserRequest;
+import api.requests.steps.AdminSteps;
+import api.requests.steps.UserSteps;
+import common.annotations.APIVersion;
+import iteration1.api.BaseTest;
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import api.requests.steps.AdminSteps;
-import api.requests.steps.UserSteps;
 
+@APIVersion("with_database")
 public class TransferMoneyTest extends BaseTest {
 
     // шаги для отправителя и получателя перевода
@@ -92,6 +95,27 @@ public class TransferMoneyTest extends BaseTest {
                 receiverBefore.getBalance() + amount,
                 "Баланс получателя после перевода"
         );
+
+        // проверка баланса отправителя через бд
+        DataBaseAssertions.assertAccountBalance((long) senderBefore.getId(), senderBefore.getBalance() - amount);
+        // проверка баланса получателя через бд
+        DataBaseAssertions.assertAccountBalance((long) receiverBefore.getId(), receiverBefore.getBalance() + amount);
+    }
+
+    // выполнение успешного перевода и проверка балансов через api и бд
+    private void performSuccessfulTransfer(
+            UserSteps senderUser, int senderAccountIdx, UserSteps receiverUser, int receiverAccountIdx, double amount) {
+        Account senderBefore = getAccount(senderUser, senderAccountIdx);
+        Account receiverBefore = getAccount(receiverUser, receiverAccountIdx);
+
+        transfer(
+                senderBefore.getId(),
+                receiverBefore.getId(),
+                amount,
+                HttpStatus.SC_OK
+        );
+
+        assertSuccessfulTransferBalances(senderUser, senderBefore, receiverUser, receiverBefore, amount);
     }
 
     // проверка, что отклоненный перевод не изменил балансы счетов
@@ -115,39 +139,25 @@ public class TransferMoneyTest extends BaseTest {
                 receiverBefore.getBalance(),
                 "Баланс получателя после отклонённого перевода"
         );
+
+        // проверка, что баланс отправителя НЕ изменился в бд
+        DataBaseAssertions.assertAccountBalance((long) senderBefore.getId(), senderBefore.getBalance());
+        // проверка, что баланс получателя НЕ изменился в бд
+        DataBaseAssertions.assertAccountBalance((long) receiverBefore.getId(), receiverBefore.getBalance());
     }
 
     // ТС 12: успешное пополнение обычной суммы
     @Test
     public void successfulTransferRegularAmountTest() {
-        Account senderBefore = getAccount(senderSteps, 0);
-        Account receiverBefore = getAccount(receiverSteps, 1);
-
         double amount = RandomData.randomNonBoundaryTransferAmount();
-
-        transfer(senderBefore.getId(), receiverBefore.getId(), amount, HttpStatus.SC_OK);
-
-        assertSuccessfulTransferBalances(
-                senderSteps, senderBefore,
-                receiverSteps, receiverBefore,
-                amount
-        );
+        performSuccessfulTransfer(senderSteps, 0, receiverSteps, 1, amount);
     }
 
     // ТС 13-16: Успешный перевод граничных сумм
     @ParameterizedTest
     @ValueSource(doubles = {1, 0.01, 9999.99, 10_000})
     public void successfulTransferBoundaryAmountTest(double amount) {
-        Account senderBefore = getAccount(senderSteps, 0);
-        Account receiverBefore = getAccount(receiverSteps, 1);
-
-        transfer(senderBefore.getId(), receiverBefore.getId(), amount, HttpStatus.SC_OK);
-
-        assertSuccessfulTransferBalances(
-                senderSteps, senderBefore,
-                receiverSteps, receiverBefore,
-                amount
-        );
+        performSuccessfulTransfer(senderSteps, 0, receiverSteps, 1, amount);
     }
 
     // ТС 17-20: Негативные тесты, невалидные граничные суммы
@@ -168,18 +178,8 @@ public class TransferMoneyTest extends BaseTest {
     // ТС 21: Перевод суммы, равной балансу отправителя
     @Test
     public void transferAmountEqualSendersBalance() {
-        Account senderBefore = getAccount(senderSteps, 0);
-        Account receiverBefore = getAccount(receiverSteps, 1);
-
-        double amount = senderBefore.getBalance();
-
-        transfer(senderBefore.getId(), receiverBefore.getId(), amount, HttpStatus.SC_OK);
-
-        assertSuccessfulTransferBalances(
-                senderSteps, senderBefore,
-                receiverSteps, receiverBefore,
-                amount
-        );
+        double amount = getAccount(senderSteps, 0).getBalance();
+        performSuccessfulTransfer(senderSteps, 0, receiverSteps, 1, amount);
     }
 
     // ТС 22: Перевод суммы больше баланса отправителя
@@ -201,34 +201,14 @@ public class TransferMoneyTest extends BaseTest {
     // ТС 23: Перевод между своими аккаунтами
     @Test
     public void transferBetweenOwnAccountsTest() {
-        Account senderBefore = getAccount(senderSteps, 1);
-        Account receiverBefore = getAccount(senderSteps, 0);
-
         double amount = RandomData.randomNonBoundaryTransferAmount();
-
-        transfer(senderBefore.getId(), receiverBefore.getId(), amount, HttpStatus.SC_OK);
-
-        assertSuccessfulTransferBalances(
-                senderSteps, senderBefore,
-                senderSteps, receiverBefore,
-                amount
-        );
+        performSuccessfulTransfer(senderSteps, 1, senderSteps, 0, amount);
     }
 
     // ТС 24: Перевод на чужой аккаунт
     @Test
     public void transferToAnotherUserTest() {
-        Account senderBefore = getAccount(senderSteps, 1);
-        Account receiverBefore = getAccount(receiverSteps, 0);
-
         double amount = RandomData.randomNonBoundaryTransferAmount();
-
-        transfer(senderBefore.getId(), receiverBefore.getId(), amount, HttpStatus.SC_OK);
-
-        assertSuccessfulTransferBalances(
-                senderSteps, senderBefore,
-                receiverSteps, receiverBefore,
-                amount
-        );
+        performSuccessfulTransfer(senderSteps, 1, receiverSteps, 0, amount);
     }
 }

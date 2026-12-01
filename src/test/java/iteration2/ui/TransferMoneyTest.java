@@ -1,8 +1,10 @@
 package iteration2.ui;
 
+import api.database.DataBaseAssertions;
 import api.generators.RandomData;
 import api.models.CreateAccountResponse;
 import api.requests.steps.UserSteps;
+import common.annotations.APIVersion;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import iteration1.ui.BaseUiTest;
@@ -12,9 +14,22 @@ import ui.pages.TransferPage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@APIVersion("with_database")
 public class TransferMoneyTest extends BaseUiTest {
     private static final double INVALID_TRANSFER_AMOUNT = RandomData.MAX_TRANSFER + 0.01;
     private static final double TRANSFER_BALANCE_RESERVE = 1.00;
+
+    // проверка баланса через api и бд
+    private void assertBalance(UserSteps steps, long accountId, double expectedBalance) {
+        assertEquals(expectedBalance, steps.getAccountBalance(accountId), 0.001);
+        DataBaseAssertions.assertAccountBalance(accountId, expectedBalance);
+    }
+
+    // проверка, что баланс не изменился через api и дб
+    private void assertBalanceUnchanged(UserSteps steps, long accountId, double balanceBefore) {
+        assertEquals(balanceBefore, steps.getAccountBalance(accountId), 0.001);
+        DataBaseAssertions.assertAccountBalanceUnchanged(accountId, balanceBefore);
+    }
 
     @Test
     @UserSession(value = 2)
@@ -37,9 +52,12 @@ public class TransferMoneyTest extends BaseUiTest {
         String recipientName = RandomData.randomValidFullName();
         recipientSteps.changeUserName(recipientName);
 
-        // получение балансов обоих счетов ДО трансфера через api
+        // получение балансов обоих счетов ДО трансфера через api и бд
         double senderBalanceBefore = senderSteps.getAccountBalance(senderAccount.getId());
         double recipientBalanceBefore = recipientSteps.getAccountBalance(receiverAccount.getId());
+
+        DataBaseAssertions.assertAccountBalance(senderAccount.getId(), senderBalanceBefore);
+        DataBaseAssertions.assertAccountBalance(receiverAccount.getId(), recipientBalanceBefore);
 
         // выполнение трансфера через ui
         new TransferPage().open()
@@ -52,13 +70,9 @@ public class TransferMoneyTest extends BaseUiTest {
                 .sendTransfer()
                 .checkAlertMessageAndAccept(BankAlert.TRANSFER_SUCCESSFULLY.getMessage());
 
-        // получение балансов обоих счетов ПОСЛЕ трансфера
-        double senderBalanceAfter = senderSteps.getAccountBalance(senderAccount.getId());
-        double recipientBalanceAfter = recipientSteps.getAccountBalance(receiverAccount.getId());
-
-        // проверка изменения балансов ПОСЛЕ трансфера
-        assertEquals(senderBalanceBefore - amount, senderBalanceAfter, 0.001);
-        assertEquals(recipientBalanceBefore + amount, recipientBalanceAfter, 0.001);
+        // проверка баланса отправителя и получателя после трансфера через api и бд
+        assertBalance(senderSteps, senderAccount.getId(), senderBalanceBefore - amount);
+        assertBalance(recipientSteps, receiverAccount.getId(), recipientBalanceBefore + amount);
     }
 
     @Test
@@ -82,9 +96,12 @@ public class TransferMoneyTest extends BaseUiTest {
         String recipientName = RandomData.randomValidFullName();
         recipientSteps.changeUserName(recipientName);
 
-        // получение баланса обоих счетов ДО трансфера через api
+        // получение баланса обоих счетов ДО трансфера через api и бд
         double senderBalanceBefore = senderSteps.getAccountBalance(senderAccount.getId());
         double recipientBalanceBefore = recipientSteps.getAccountBalance(receiverAccount.getId());
+
+        DataBaseAssertions.assertAccountBalance(senderAccount.getId(), senderBalanceBefore);
+        DataBaseAssertions.assertAccountBalance(receiverAccount.getId(), recipientBalanceBefore);
 
         // выполнение трансфера через ui
         new TransferPage().open()
@@ -97,13 +114,9 @@ public class TransferMoneyTest extends BaseUiTest {
                 .sendTransfer()
                 .checkAlertMessageAndAccept(BankAlert.TRANSFER_SUCCESSFULLY.getMessage());
 
-        // получение баланса обоих счетов ПОСЛЕ трансфера
-        double senderBalanceAfter = senderSteps.getAccountBalance(senderAccount.getId());
-        double recipientBalanceAfter = recipientSteps.getAccountBalance(receiverAccount.getId());
-
-        // проверка изменения балансов ПОСЛЕ трансфера
-        assertEquals(senderBalanceBefore - amount, senderBalanceAfter, 0.001);
-        assertEquals(recipientBalanceBefore + amount, recipientBalanceAfter, 0.001);
+        // проверка баланса отправителя и получателя после трансфера через api и бд
+        assertBalance(senderSteps, senderAccount.getId(), senderBalanceBefore - amount);
+        assertBalance(recipientSteps, receiverAccount.getId(), recipientBalanceBefore + amount);
     }
 
     @Test
@@ -127,9 +140,12 @@ public class TransferMoneyTest extends BaseUiTest {
         String recipientName = RandomData.randomValidFullName();
         recipientSteps.changeUserName(recipientName);
 
-        // получение баланса обоих счетов ДО трансфера через api
+        // получение баланса обоих счетов ДО трансфера через api и бд
         double senderBalanceBefore = senderSteps.getAccountBalance(senderAccount.getId());
         double recipientBalanceBefore = recipientSteps.getAccountBalance(receiverAccount.getId());
+
+        DataBaseAssertions.assertAccountBalance(senderAccount.getId(), senderBalanceBefore);
+        DataBaseAssertions.assertAccountBalance(receiverAccount.getId(), recipientBalanceBefore);
 
         // выполнение трансфера через ui
         new TransferPage().open()
@@ -142,12 +158,8 @@ public class TransferMoneyTest extends BaseUiTest {
                 .sendTransfer()
                 .checkAlertMessageAndAccept(BankAlert.TRANSFER_AMOUNT_CANNOT_EXCEED_10000.getMessage());
 
-        // получение баланса обоих счетов ПОСЛЕ трансфера
-        double senderBalanceAfter = senderSteps.getAccountBalance(senderAccount.getId());
-        double recipientBalanceAfter = recipientSteps.getAccountBalance(receiverAccount.getId());
-
-        // проверка изменения балансов ПОСЛЕ трансфера
-        assertEquals(senderBalanceBefore, senderBalanceAfter, 0.001);
-        assertEquals(recipientBalanceBefore, recipientBalanceAfter, 0.001);
+        // проверка, что баланс отправителя и получателя не изменился через api и бд
+        assertBalanceUnchanged(senderSteps, senderAccount.getId(), senderBalanceBefore);
+        assertBalanceUnchanged(recipientSteps, receiverAccount.getId(), recipientBalanceBefore);
     }
 }

@@ -1,20 +1,25 @@
 package iteration2.api;
 
+import api.dao.AccountDao;
+import api.database.DataBaseAssertions;
 import api.generators.RandomData;
-import api.models.CreateAccountResponse;
-import iteration1.api.BaseTest;
 import api.models.Account;
+import api.models.CreateAccountResponse;
+import api.requests.steps.DataBaseSteps;
+import api.requests.steps.UserSteps;
+import common.annotations.APIVersion;
+import iteration1.api.BaseTest;
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import api.requests.steps.UserSteps;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+@APIVersion("with_database")
 public class DepositMoneyTest extends BaseTest {
-
     // данные пользователя, от имени которого выполняются сценарии
     private static final String USERNAME = "kate0000";
     private static final String PASSWORD = "KateKate12!!";
@@ -31,13 +36,41 @@ public class DepositMoneyTest extends BaseTest {
         return userSteps.getAccounts().getFirst();
     }
 
-    // получение баланса счета по id
-    private double getAccountBalance(long accountId) {
-        return userSteps.getAccounts().stream()
-                .filter(it -> it.getId() == accountId)
-                .findFirst()
-                .orElseThrow()
-                .getBalance();
+    // создание нового счета и проверка начального баланса через api и бд
+    private CreateAccountResponse createAccountWithZeroBalance() {
+        CreateAccountResponse account = userSteps.createAccount();
+        softly.assertThat(account.getBalance()).isEqualTo(0.0);
+        DataBaseAssertions.assertAccountBalance(account.getId(), 0.0);
+        return account;
+    }
+
+    // пополнение счета и проверка баланса через api и бд
+    private void depositAndCheckBalance(long accountId, double amount) {
+        userSteps.depositMoney(
+                accountId,
+                amount,
+                HttpStatus.SC_OK
+        );
+        // проверка баланса через api
+        checkBalance(userSteps.getAccountBalance(accountId), amount);
+
+        // проверка баланса через бд
+        DataBaseAssertions.assertAccountBalance(accountId, amount);
+    }
+
+    // получение баланса счета из бд
+    private double getDbBalance(long accountId) {
+        AccountDao accountDao = DataBaseSteps.getAccountById(accountId);
+
+        assertThat(accountDao).isNotNull();
+
+        return accountDao.getBalance();
+    }
+
+    // проверка, что баланс НЕ изменился через api и бд
+    private void checkBalanceUnchanged(UserSteps steps, long accountId, double balanceBefore, double balanceBeforeDb) {
+        checkBalance(steps.getAccountBalance(accountId), balanceBefore);
+        DataBaseAssertions.assertAccountBalanceUnchanged(accountId, balanceBeforeDb);
     }
 
     // проверка баланса с допустимой погрешностью
@@ -45,51 +78,28 @@ public class DepositMoneyTest extends BaseTest {
         softly.assertThat(actualBalance).isCloseTo(expectedBalance, within(0.001));
     }
 
-    // ТС 02-05: успешное пополнение обычной суммы
+    // ТС 01: успешное пополнение обычной суммы
     @Test
     public void positiveDepositMoneyRandomAmountTest() {
-        // создание нового счета
-        CreateAccountResponse account = userSteps.createAccount();
+        // создание нового счета и проверка начального баланса через api и бд
+        CreateAccountResponse account = createAccountWithZeroBalance();
 
         // генерация случайной допустимой суммы
         double amount = RandomData.randomNonBoundaryDepositAmount();
 
-        // пополнение акка
-        userSteps.depositMoney(
-                account.getId(),
-                amount,
-                HttpStatus.SC_OK
-        );
-
-        // получение баланса после пополнения
-        double balanceAfter = getAccountBalance(account.getId());
-
-        // проверка, что баланс увеличился на сумму пополнения
-        checkBalance(balanceAfter, amount);
+        // пополнение счета и проверка баланса через api и дб
+        depositAndCheckBalance(account.getId(), amount);
     }
 
     // ТС 02-05: успешное пополнение допустимыми суммами
     @ParameterizedTest
     @ValueSource(doubles = {1, 0.01, 4999.99, 5000})
     public void positiveDepositMoneyBoundaryTest(double amount) {
-        // создание нового счета
-        CreateAccountResponse account = userSteps.createAccount();
+        // создание нового счета и проверка начального баланса через api и бд
+        CreateAccountResponse account = createAccountWithZeroBalance();
 
-        // проверка начального баланса
-        softly.assertThat(account.getBalance()).isEqualTo(0.0);
-
-        // пополнение акка с ожид статусом 200
-        userSteps.depositMoney(
-                account.getId(),
-                amount,
-                HttpStatus.SC_OK
-        );
-
-        // получение баланса после пополнения
-        double balanceAfter = getAccountBalance(account.getId());
-
-        // проверка, что баланс увеличился на сумму пополнения
-        checkBalance(balanceAfter, amount);
+        // пополнение счета и проверка баланса через api и бд
+        depositAndCheckBalance(account.getId(), amount);
     }
 
     // TC 06–09: пополнение недопустимыми суммами
@@ -98,6 +108,7 @@ public class DepositMoneyTest extends BaseTest {
     public void depositMoneyWithInvalidAmountTest(double amount) {
         Account accountBefore = getCurrentAccount();
         double balanceBefore = accountBefore.getBalance();
+        double balanceBeforeDb = getDbBalance(accountBefore.getId());
 
         // ожид сервер отклонит запрос, ожид статус 400
         userSteps.depositMoney(
@@ -106,10 +117,8 @@ public class DepositMoneyTest extends BaseTest {
                 HttpStatus.SC_BAD_REQUEST
         );
 
-        // проверка, что баланс не изменился
-        double balanceAfter = getCurrentAccount().getBalance();
-
-        softly.assertThat(balanceAfter).isCloseTo(balanceBefore, within(0.001));
+        // проверка, что баланс не изменился через api и бд
+        checkBalanceUnchanged(userSteps, accountBefore.getId(), balanceBefore, balanceBeforeDb);
     }
 
     // ТС 10: попытка депозита в чужой аккаунт
@@ -121,6 +130,7 @@ public class DepositMoneyTest extends BaseTest {
         // получение аккаунта второго пользователя petya345
         Account anotherUserAccount = anotherUserSteps.getAccounts().getFirst();
         double balanceBefore = anotherUserAccount.getBalance();
+        double balanceBeforeDb = getDbBalance(anotherUserAccount.getId());
 
         // генерация допустимой суммы депозита
         double amount = RandomData.randomDepositAmount();
@@ -132,14 +142,8 @@ public class DepositMoneyTest extends BaseTest {
                 HttpStatus.SC_FORBIDDEN
         );
 
-        // баланс пользователя petya345 ПОСЛЕ попытки депозита
-        double balanceAfter =
-                anotherUserSteps.getAccounts()
-                        .getFirst()
-                        .getBalance();
-
-        // проверка, что баланс пользователя petya345 не изменился
-        softly.assertThat(balanceAfter).isCloseTo(balanceBefore, within(0.001));
+        // проверка, что баланс пользователя petya345 не изменился через api и бд
+        checkBalanceUnchanged(anotherUserSteps, anotherUserAccount.getId(), balanceBefore, balanceBeforeDb);
     }
 
     // ТС 11: попытка депозита в несуществующий аккаунт
@@ -147,6 +151,7 @@ public class DepositMoneyTest extends BaseTest {
     public void depositToNonExistingAccountTest() {
         Account accountBefore = getCurrentAccount();
         double balanceBefore = accountBefore.getBalance();
+        double balanceBeforeDb = getDbBalance(accountBefore.getId());
 
         // генерация несуществующ акка
         int nonExistAccountId = RandomData.getNonExistingAccountID();
@@ -161,10 +166,7 @@ public class DepositMoneyTest extends BaseTest {
                 HttpStatus.SC_FORBIDDEN
         );
 
-        // баланс пользователя kate0000 после депозита
-        double balanceAfter = getCurrentAccount().getBalance();
-
-        // проверка, что баланс не изменился
-        softly.assertThat(balanceAfter).isCloseTo(balanceBefore, within(0.001));
+        // проверка, что баланс не изменился через api и бд
+        checkBalanceUnchanged(userSteps, accountBefore.getId(), balanceBefore, balanceBeforeDb);
     }
 }

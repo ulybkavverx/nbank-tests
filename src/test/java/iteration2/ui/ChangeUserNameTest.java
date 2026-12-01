@@ -1,8 +1,10 @@
 package iteration2.ui;
 
+import api.database.DataBaseAssertions;
 import api.generators.RandomData;
 import api.models.CreateUserResponse;
 import api.requests.steps.UserSteps;
+import common.annotations.APIVersion;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import iteration1.ui.BaseUiTest;
@@ -13,6 +15,7 @@ import ui.pages.UserDashboard;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+@APIVersion("with_database")
 public class ChangeUserNameTest extends BaseUiTest {
     @Test
     @UserSession
@@ -20,9 +23,10 @@ public class ChangeUserNameTest extends BaseUiTest {
         // получение UserSteps тек юзера
         UserSteps userSteps = SessionStorage.getSteps();
 
-        // получение тек профиля и проверка, что имя еще не задано
+        // получение тек профиля и проверка, что имя еще не задано в api и бд
         CreateUserResponse profileBefore = userSteps.getProfile();
         assertNull(profileBefore.getName());
+        DataBaseAssertions.assertUserMatches(profileBefore);
 
         // генерация нового валидного имени юзера
         String newName = RandomData.randomValidFullName();
@@ -38,10 +42,12 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .goHome()
                 .checkWelcomeName(newName);
 
-        // получение обновленного профиля юзера через api
+        // получение обновленного профиля юзера через api, и проверка что новое имя сохранилось на сервере
         CreateUserResponse profileAfter = userSteps.getProfile();
-        // проверка, что новое имя сохранилось на сервере
         assertEquals(newName, profileAfter.getName());
+
+        // проверка обновленных данных юзера через бд
+        DataBaseAssertions.assertUserMatches(profileAfter);
     }
 
     @Test
@@ -50,9 +56,10 @@ public class ChangeUserNameTest extends BaseUiTest {
         // получение UserSteps тек юзера
         UserSteps userSteps = SessionStorage.getSteps();
 
-        // получение тек профиля и проверка, что имя еще не задано
+        // получение тек профиля и проверка, что имя еще не задано в api и бд
         CreateUserResponse profileBefore = userSteps.getProfile();
         assertNull(profileBefore.getName());
+        DataBaseAssertions.assertUserMatches(profileBefore);
 
         // генерация нового НЕвалидного имени юзера с одним словом
         String newInvalidName = RandomData.randomSingleWordName();
@@ -68,10 +75,12 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .goHome()
                 .checkWelcomeName(UserDashboard.DEFAULT_USER_NAME);
 
-        // получение обновленного профиля юзера через api
+        // получение обновленного профиля юзера через api, и проверка что имя НЕ изменилось на сервере
         CreateUserResponse profileAfter = userSteps.getProfile();
-        // проверка, что имя НЕ изменилось на сервере
         assertNull(profileAfter.getName());
+
+        // проверка, что данные юзера в бд не изменились
+        DataBaseAssertions.assertUserMatches(profileAfter);
     }
 
     @Test
@@ -80,9 +89,10 @@ public class ChangeUserNameTest extends BaseUiTest {
         // получение UserSteps тек юзера
         UserSteps userSteps = SessionStorage.getSteps();
 
-        // получение тек профиля и проверка, что имя еще не задано
+        // получение тек профиля и проверка, что имя еще не задано в api и бд
         CreateUserResponse profileBefore = userSteps.getProfile();
         assertNull(profileBefore.getName());
+        DataBaseAssertions.assertUserMatches(profileBefore);
 
         // генерация нового НЕвалидного имени юзера с цифрой
         String newInvalidName = RandomData.randomFullNameWithDigit();
@@ -98,9 +108,11 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .goHome()
                 .checkWelcomeName(UserDashboard.DEFAULT_USER_NAME);
 
-        // получение обновленного профиля юзера через api
+        // получение обновленного профиля юзера через api, проверка что имя НЕ изменилось на сервере
         CreateUserResponse profileAfter = userSteps.getProfile();
-        // проверка, что имя НЕ изменилось на сервере
         assertNull(profileAfter.getName());
+
+        // проверка, что данные юзера в бд не изменились
+        DataBaseAssertions.assertUserMatches(profileAfter);
     }
 }

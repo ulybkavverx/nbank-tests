@@ -37,6 +37,15 @@ public class UserSteps {
         ).getAccounts();
     }
 
+    // отправка post-запроса с проверкой ожид статус-кода
+    private void sendPostRequest(Endpoint endpoint, BaseModel request, int expectedStatusCode) {
+        new CrudRequester(
+                requestSpecification,
+                endpoint,
+                ResponseSpecs.requestReturnsStatusCode(expectedStatusCode)
+        ).post(request);
+    }
+
     // пополнение указанного акка на заданную сумму, проверка статуса
     public void depositMoney(long accountId, double amount, int expectedStatusCode) {
         DepositMoneyRequest request = DepositMoneyRequest.builder()
@@ -44,11 +53,7 @@ public class UserSteps {
                 .balance(amount)
                 .build();
 
-        new CrudRequester(
-                requestSpecification,
-                Endpoint.DEPOSIT_MONEY,
-                ResponseSpecs.requestReturnsStatusCode(expectedStatusCode)
-        ).post(request);
+        sendPostRequest(Endpoint.DEPOSIT_MONEY, request, expectedStatusCode);
     }
 
     // перевод между аккаунтами с проверкой статус-кода
@@ -61,11 +66,7 @@ public class UserSteps {
                 .build();
 
         // отправка запроса через общий requester и проверка статус-кода
-        new CrudRequester(
-                requestSpecification,
-                Endpoint.TRANSFER_MONEY,
-                ResponseSpecs.requestReturnsStatusCode(expectedStatusCode)
-        ).post(request);
+        sendPostRequest(Endpoint.TRANSFER_MONEY, request, expectedStatusCode);
     }
 
     // создание нового счета для тек пользователя
