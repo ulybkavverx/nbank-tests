@@ -84,7 +84,7 @@ public class CreateUserTest extends BaseTest {
                 .post(createUserRequest);
 
         // проверка, что юзер не появился в бд
-        UserDao userDao = DataBaseSteps.getUserByUsername(username);
+        UserDao userDao = DataBaseSteps.findUserByUsername(username);
         assertThat(userDao).isNull();
     }
 }

@@ -33,7 +33,8 @@ public class DataBaseAssertions {
     }
 
     public static void assertUserDoesNotExist(String username) {
-        assertThat(DataBaseSteps.getUserByUsername(username)).isNull();
+        UserDao user = DataBaseSteps.findUserByUsername(username);
+        assertThat(user).isNull();
     }
 
     public static void assertAccountBalance(Long accountId, double expectedBalance) {
