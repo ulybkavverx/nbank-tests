@@ -57,4 +57,9 @@ public class SessionStorage {
     public static void clear() {
         INSTANCE.get().userStepsMap.clear();
     }
+
+    // удаление ThreadLocal тек потока
+    public static void revome() {
+        INSTANCE.remove();
+    }
 }
