@@ -99,4 +99,16 @@ public class RandomData {
     public static double randomNonBoundaryTransferAmountRounded() {
         return Math.round(randomNonBoundaryTransferAmount() * 100) / 100.0;
     }
+
+    // генерация суммы перевода меньше доступного баланса
+    public static double randomTransferAmountUpTo(double maxInclusive) {
+        int maxCents = (int) Math.floor(maxInclusive * 100);
+
+        if (maxCents <= 1) {
+            throw new IllegalArgumentException("Available balance must be greater than 0.01");
+        }
+
+        int amountCents = ThreadLocalRandom.current().nextInt(1, maxCents);
+        return amountCents / 100.0;
+    }
 }

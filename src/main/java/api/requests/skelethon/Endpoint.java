@@ -53,6 +53,30 @@ public enum Endpoint {
             "/customer/accounts",
             BaseModel.class,
             CreateUserResponse.class
+    ),
+
+    ACCOUNT_DEPOSIT(
+            "/accounts/deposit",
+            DepositRequest.class,
+            DepositResponse.class
+    ),
+
+    ACCOUNT_TRANSFER(
+            "/accounts/transfer",
+            TransferRequest.class,
+            TransferResponse.class
+    ),
+
+    TRANSFER_WITH_FRAUD_CHECK(
+            "/accounts/transfer-with-fraud-check", // fraud-check
+            TransferRequest.class,
+            TransferResponse.class
+    ),
+
+    FRAUD_CHECK_STATUS(
+            "/api/v1/accounts/fraud-check/{transactionId}",
+            BaseModel.class,
+            FraudCheckResponse.class
     );
 
 

@@ -49,8 +49,8 @@ public class UserSteps {
     // пополнение указанного акка на заданную сумму, проверка статуса
     public void depositMoney(long accountId, double amount, int expectedStatusCode) {
         DepositMoneyRequest request = DepositMoneyRequest.builder()
-                .id(accountId)
-                .balance(amount)
+                .accountId(accountId)
+                .amount(amount)
                 .build();
 
         sendPostRequest(Endpoint.DEPOSIT_MONEY, request, expectedStatusCode);
@@ -78,19 +78,11 @@ public class UserSteps {
         ).post(null);
     }
 
-    private double balanceOf(int accountId) {
-        return getAccounts().stream()
-                .filter(account -> account.getId() == accountId)
-                .findFirst()
-                .orElseThrow()
-                .getBalance();
-    }
-
     // случайные допустим депозиты, пока баланс не станет >= target
     public void fundAtLeast(int accountId, double target) {
         long targetCents = Math.round(target * 100);
-        while (Math.round(balanceOf(accountId) * 100) < targetCents) {
-            double need = target - balanceOf(accountId);
+        while (Math.round(getAccountBalance(accountId) * 100) < targetCents) {
+            double need = target - getAccountBalance(accountId);
             double deposit = Math.min(5000, Math.floor(need * 100) / 100.0);
             if (deposit < 0.01) {
                 deposit = 0.01;
@@ -129,5 +121,24 @@ public class UserSteps {
                 .findFirst()
                 .orElseThrow()
                 .getBalance();
+    }
+
+    public TransferResponse transferWithFraudCheck(
+            long senderAccountId,
+            long receiverAccountId,
+            double amount
+    ) {
+        TransferRequest request = TransferRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(receiverAccountId)
+                .amount(amount)
+                .description("Test transfer with fraud check")
+                .build();
+
+        return new ValidatedCrudRequester<TransferResponse>(
+                requestSpecification,
+                Endpoint.TRANSFER_WITH_FRAUD_CHECK,
+                ResponseSpecs.requestReturnsOK()
+        ).post(request);
     }
 }
