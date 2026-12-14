@@ -32,29 +32,10 @@ jobs: # этапы работы пайплайна
         run: mvn -version
 
       - name: Run tests # запуск тестов с Maven
-        run: ./mvnw clean test -q
+        run: mvn clean test -q
         env:
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
-
-      - name: Check backend startup and database
-        if: always()
-        run: |
-          sleep 20
-
-          echo "===== BACKEND STATUS ====="
-          docker compose -f infra/docker_compose/docker-compose.yml ps
-
-          echo "===== BACKEND LOGS ====="
-          docker compose -f infra/docker_compose/docker-compose.yml logs --no-color backend 2>&1 | tail -n 150
-
-          echo "===== FLYWAY HISTORY ====="
-          docker compose -f infra/docker_compose/docker-compose.yml exec -T postgres \
-            psql -U postgres -d nbank -c "SELECT installed_rank, version, description, success FROM flyway_schema_history ORDER BY installed_rank;" || true
-
-          echo "===== CUSTOMERS ====="
-          docker compose -f infra/docker_compose/docker-compose.yml exec -T postgres \
-            psql -U postgres -d nbank -c "SELECT username, role FROM customers ORDER BY id LIMIT 20;" || true
 
       - name: Upload test reports
         if: always()
