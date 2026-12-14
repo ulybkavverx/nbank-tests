@@ -29,4 +29,4 @@ jobs: # этапы работы пайплайна
         run: cd infra/docker_compose && bash restart_docker.sh && cd ../..
 
       - name: Run tests # запуск тестов с Maven
-        run: ./mvnw clean test
+        run: ./mvnw clean test -q
