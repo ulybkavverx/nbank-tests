@@ -28,6 +28,7 @@ public class DepositMoneyTest extends BaseTest {
     public void setUp() {
         CreateUserRequest user = AdminSteps.createUser();
         userSteps = new UserSteps(user.getUsername(), user.getPassword());
+        userSteps.createAccount();
     }
 
     // получение акк текущего юзера
