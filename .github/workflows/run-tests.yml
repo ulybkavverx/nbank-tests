@@ -34,9 +34,18 @@ jobs: # этапы работы пайплайна
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
 
-      - name: Show backend and database logs
+      - name: Show important backend logs
         if: always()
-        run: docker compose -f infra/docker_compose/docker-compose.yml logs --no-color backend postgres
+        run: |
+          echo "===== BACKEND ====="
+          docker compose -f infra/docker_compose/docker-compose.yml logs --no-color backend 2>&1 \
+            | grep -Ei 'ERROR|WARN|Exception|Caused by|Flyway|migration|pou2pX|e4b3uo8lZ|ACC61|admin' \
+            | tail -n 100 || true
+          
+          echo "===== POSTGRES ====="
+          docker compose -f infra/docker_compose/docker-compose.yml logs --no-color postgres 2>&1 \
+            | grep -Ei 'ERROR|FATAL|WARNING|PANIC' \
+            | tail -n 50 || true
 
       - name: Upload test reports
         if: always()
