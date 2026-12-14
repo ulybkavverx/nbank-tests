@@ -34,6 +34,10 @@ jobs: # этапы работы пайплайна
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
 
+      - name: Show backend and database logs
+        if: always()
+        run: docker compose -f infra/docker_compose/docker-compose.yml logs --no-color backend postgres
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4

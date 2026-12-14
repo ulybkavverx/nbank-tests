@@ -1,6 +1,6 @@
 services:
   backend:
-    image: nobugsme/nbank:with_username_error_fix
+    image: nobugsme/nbank:preprod_version
     ports:
       - "4111:4111"
     extra_hosts:
@@ -46,7 +46,7 @@ services:
       retries: 5
 
   selenoid:
-    image: aerokube/selenoid:latest
+    image: aerokube/selenoid:1.11.3
     ports:
       - "4444:4444"
     volumes:
