@@ -1,6 +1,6 @@
 services:
   backend:
-    image: nobugsme/nbank:with_fraud_check_with_transfer_fix
+    image: nobugsme/nbank:preprod_version
     ports:
       - "4111:4111"
     environment:
@@ -16,9 +16,9 @@ services:
       - nbank-network
 
   frontend:
-    image: nobugsme/nbank-ui:latest
-    expose:
-      - "80"
+    image: nobugsme/nbank-ui:with_nginx
+    ports:
+      - "3000:80"
     depends_on:
       - backend
     networks:
@@ -42,18 +42,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
-  nginx:
-    image: nginx:latest
-    ports:
-      - "80:80"
-    volumes:
-      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      - backend
-      - frontend
-    networks:
-      - nbank-network
 
   selenoid:
     image: aerokube/selenoid:latest
