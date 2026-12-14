@@ -28,18 +28,6 @@ jobs: # этапы работы пайплайна
       - name: Set up services # настройка сервисов, напр., запуск Docker контейнеров
         run: cd infra/docker_compose && bash restart_docker.sh && cd ../..
 
-      - name: Check Selenoid
-        run: |
-          docker ps
-          curl -v http://localhost:4444/status
-          docker logs docker_compose-selenoid-1
-
-      - name: Check Chrome session
-        run: |
-          curl -v -X POST http://localhost:4444/wd/hub/session \
-          -H "Content-Type: application/json" \
-          -d '{"capabilities":{"alwaysMatch":{"browserName":"chrome","browserVersion":"120.0"}}}'
-
       - name: Run tests # запуск тестов с Maven
         run: mvn clean test -q
         env:

@@ -13,7 +13,7 @@
     "default": "120.0",
     "versions": {
       "120.0": {
-        "image": "yudyagilev/selenoid_chromium_vnc:120.0",
+        "image": "selenoid/vnc_chrome:120.0",
         "port": "4444",
         "path": "/"
       }
