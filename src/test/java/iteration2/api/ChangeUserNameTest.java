@@ -4,16 +4,19 @@ import api.dao.UserDao;
 import api.generators.RandomData;
 import api.models.ChangeUserNameRequest;
 import api.models.ChangeUserNameResponse;
+import api.models.CreateUserRequest;
 import api.models.Customer;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.skelethon.requesters.ValidatedCrudRequester;
+import api.requests.steps.AdminSteps;
 import api.requests.steps.DataBaseSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import common.annotations.APIVersion;
 import iteration1.api.BaseTest;
 import org.apache.http.HttpStatus;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -26,10 +29,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 // наследование от BaseTest, чтобы использовать мягкие проверки softly
 @APIVersion("with_database")
 public class ChangeUserNameTest extends BaseTest {
+    private String username;
+    private String password;
 
-    // данные существующего юзера, от имени которого выполняются запросы
-    private static final String USERNAME = "kate0000";
-    private static final String PASSWORD = "KateKate12!!";
+    @BeforeEach
+    public void setUp() {
+        CreateUserRequest user = AdminSteps.createUser();
+        username = user.getUsername();
+        password = user.getPassword();
+    }
 
     // позитивный тест: проверка успешное изменение имени
     @Test
@@ -46,7 +54,7 @@ public class ChangeUserNameTest extends BaseTest {
         // ValidatedCrudRequester -> преобразование тело ответа в ChangeUserNameResponse
         ChangeUserNameResponse response =
                 new ValidatedCrudRequester<ChangeUserNameResponse>(
-                        RequestSpecs.authAsUser(USERNAME, PASSWORD),
+                        RequestSpecs.authAsUser(username, password),
                         Endpoint.CHANGE_USER_NAME,
                         ResponseSpecs.requestReturnsOK()
                 ).put(request);
@@ -59,7 +67,7 @@ public class ChangeUserNameTest extends BaseTest {
         softly.assertThat(response.getCustomer().getName()).isEqualTo(request.getName());
 
         // проверка, что новое имя сохранилось в бд
-        UserDao userDao = DataBaseSteps.getUserByUsername(USERNAME);
+        UserDao userDao = DataBaseSteps.getUserByUsername(username);
         softly.assertThat(userDao.getName())
                 .as("Имя пользователя в БД после успешного изменения")
                 .isEqualTo(newName);
@@ -83,7 +91,7 @@ public class ChangeUserNameTest extends BaseTest {
         // получение тек профиля пользователя до попытки изменения имени
         Customer profileBefore =
                 new ValidatedCrudRequester<Customer>(
-                        RequestSpecs.authAsUser(USERNAME, PASSWORD),
+                        RequestSpecs.authAsUser(username, password),
                         Endpoint.CHANGE_USER_NAME,
                         ResponseSpecs.requestReturnsOK()
                 ).get(Customer.class);
@@ -93,7 +101,7 @@ public class ChangeUserNameTest extends BaseTest {
         assertThat(profileBefore.getName()).isNotBlank();
 
         // получение имени пользователя из бд до изменения
-        UserDao userBefore = DataBaseSteps.getUserByUsername(USERNAME);
+        UserDao userBefore = DataBaseSteps.getUserByUsername(username);
         String currentName = profileBefore.getName();
 
         softly.assertThat(userBefore.getName())
@@ -107,7 +115,7 @@ public class ChangeUserNameTest extends BaseTest {
 
         // отправка put-запроса и проверка ожид результата
         new CrudRequester(
-                RequestSpecs.authAsUser(USERNAME, PASSWORD),
+                RequestSpecs.authAsUser(username, password),
                 Endpoint.CHANGE_USER_NAME,
                 ResponseSpecs.requestReturnsStatusCode(expectedStatusCode)
         ).put(request);
@@ -115,13 +123,13 @@ public class ChangeUserNameTest extends BaseTest {
         // получение профиля повторно после попытки изменения имени
         Customer profileAfter =
                 new ValidatedCrudRequester<Customer>(
-                        RequestSpecs.authAsUser(USERNAME, PASSWORD),
+                        RequestSpecs.authAsUser(username, password),
                         Endpoint.CHANGE_USER_NAME,
                         ResponseSpecs.requestReturnsOK()
                 ).get(Customer.class);
 
         // получение пользователя из бд после попытки изменения имени
-        UserDao userAfter = DataBaseSteps.getUserByUsername(USERNAME);
+        UserDao userAfter = DataBaseSteps.getUserByUsername(username);
 
         // проверка, что некорректный запрос не изменил имя пользователя в api и бд
         softly.assertThat(profileAfter.getName())

@@ -5,6 +5,8 @@ import api.database.DataBaseAssertions;
 import api.generators.RandomData;
 import api.models.Account;
 import api.models.CreateAccountResponse;
+import api.models.CreateUserRequest;
+import api.requests.steps.AdminSteps;
 import api.requests.steps.DataBaseSteps;
 import api.requests.steps.UserSteps;
 import common.annotations.APIVersion;
@@ -20,15 +22,12 @@ import static org.assertj.core.api.Assertions.within;
 
 @APIVersion("with_database")
 public class DepositMoneyTest extends BaseTest {
-    // данные пользователя, от имени которого выполняются сценарии
-    private static final String USERNAME = "kate0000";
-    private static final String PASSWORD = "KateKate12!!";
-
     private UserSteps userSteps;
 
     @BeforeEach
     public void setUp() {
-        userSteps = new UserSteps(USERNAME, PASSWORD);
+        CreateUserRequest user = AdminSteps.createUser();
+        userSteps = new UserSteps(user.getUsername(), user.getPassword());
     }
 
     // получение акк текущего юзера
@@ -124,26 +123,33 @@ public class DepositMoneyTest extends BaseTest {
     // ТС 10: попытка депозита в чужой аккаунт
     @Test
     public void depositToAnotherUserAccountTest() {
-        // авторизация второго пользователя petya345
-        UserSteps anotherUserSteps = new UserSteps("petya345", "PetyaPetya123!");
+        // создание второго случайного юзера
+        CreateUserRequest anotherUser = AdminSteps.createUser();
 
-        // получение аккаунта второго пользователя petya345
-        Account anotherUserAccount = anotherUserSteps.getAccounts().getFirst();
-        double balanceBefore = anotherUserAccount.getBalance();
-        double balanceBeforeDb = getDbBalance(anotherUserAccount.getId());
+        UserSteps anotherUserSteps = new UserSteps(
+                anotherUser.getUsername(),
+                anotherUser.getPassword()
+        );
+
+        // создание счёта второго юзера
+        CreateAccountResponse anotherAccount = anotherUserSteps.createAccount();
+        long anotherAccountId = anotherAccount.getId();
+
+        double balanceBefore = anotherAccount.getBalance();
+        double balanceBeforeDb = getDbBalance(anotherAccountId);
 
         // генерация допустимой суммы депозита
         double amount = RandomData.randomDepositAmount();
 
         // попытка пополнить чужой баланс от имени первого юзера
         userSteps.depositMoney(
-                anotherUserAccount.getId(),
+                anotherAccountId,
                 amount,
                 HttpStatus.SC_FORBIDDEN
         );
 
         // проверка, что баланс пользователя petya345 не изменился через api и бд
-        checkBalanceUnchanged(anotherUserSteps, anotherUserAccount.getId(), balanceBefore, balanceBeforeDb);
+        checkBalanceUnchanged(anotherUserSteps, anotherAccountId, balanceBefore, balanceBeforeDb);
     }
 
     // ТС 11: попытка депозита в несуществующий аккаунт
