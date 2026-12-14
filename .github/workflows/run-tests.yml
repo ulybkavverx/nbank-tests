@@ -1,0 +1,32 @@
+name: Run tests
+
+# триггер
+on: [ push, workflow_dispatch ]
+
+jobs: # этапы работы пайплайна
+  run-tests:
+    name: Set up services (review apps) and run tests
+    runs-on: ubuntu-latest
+    steps: # шаги внутри job
+      - name: Checkout repository # копирование файлов репы внутрь CI агента
+        uses: actions/checkout@v4
+
+      - name: Set up JDK # установка JDK для работы с проектом
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'corretto'
+          java-version: '24'
+
+      - name: Cache Maven repository # кеширование репы Maven для ускорения сборки
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys:
+            ${{ runner.os }}-maven-
+
+      - name: Set up services # настройка сервисов, напр., запуск Docker контейнеров
+        run: bash infra/docker_compose/restart_docker.sh
+
+      - name: Run tests # запуск тестов с Maven
+        run: ./mvnw clean test
