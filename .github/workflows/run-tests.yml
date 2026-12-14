@@ -34,18 +34,18 @@ jobs: # этапы работы пайплайна
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
 
-      - name: Show important backend logs
+      - name: Check backend and database
         if: always()
         run: |
-          echo "===== BACKEND ====="
-          docker compose -f infra/docker_compose/docker-compose.yml logs --no-color backend 2>&1 \
-            | grep -Ei 'ERROR|WARN|Exception|Caused by|Flyway|migration|pou2pX|e4b3uo8lZ|ACC61|admin' \
-            | tail -n 100 || true
+          echo "===== BACKEND STATUS ====="
+          docker compose -f infra/docker_compose/docker-compose.yml ps
           
-          echo "===== POSTGRES ====="
-          docker compose -f infra/docker_compose/docker-compose.yml logs --no-color postgres 2>&1 \
-            | grep -Ei 'ERROR|FATAL|WARNING|PANIC' \
-            | tail -n 50 || true
+          echo "===== BACKEND STARTUP ====="
+          docker compose -f infra/docker_compose/docker-compose.yml logs --no-color backend 2>&1 | tail -n 80
+          
+          echo "===== DATABASE CONTENT ====="
+          docker compose -f infra/docker_compose/docker-compose.yml exec -T postgres \
+            psql -U postgres -d nbank -c "SELECT username, role FROM customers ORDER BY id LIMIT 20;"
 
       - name: Upload test reports
         if: always()
