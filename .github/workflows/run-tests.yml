@@ -9,7 +9,7 @@ jobs: # этапы работы пайплайна
     runs-on: ubuntu-latest
     steps: # шаги внутри job
       - name: Checkout repository # копирование файлов репы внутрь CI агента
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK # установка JDK для работы с проектом
         uses: actions/setup-java@v5
@@ -18,7 +18,7 @@ jobs: # этапы работы пайплайна
           java-version: '24'
 
       - name: Cache Maven repository # кеширование репы Maven для ускорения сборки
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
@@ -30,3 +30,13 @@ jobs: # этапы работы пайплайна
 
       - name: Run tests # запуск тестов с Maven
         run: ./mvnw clean test -q
+        env:
+          APIBASEURL: http://localhost:4111
+          UIBASEURL: http://frontend
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
