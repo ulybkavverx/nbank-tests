@@ -28,6 +28,9 @@ jobs: # этапы работы пайплайна
       - name: Set up services # настройка сервисов, напр., запуск Docker контейнеров
         run: cd infra/docker_compose && bash restart_docker.sh && cd ../..
 
+      - name: Check Maven
+        run: mvn -version
+
       - name: Run tests # запуск тестов с Maven
         run: ./mvnw clean test -q
         env:
