@@ -37,6 +37,16 @@ public class ChangeUserNameTest extends BaseTest {
         CreateUserRequest user = AdminSteps.createUser();
         username = user.getUsername();
         password = user.getPassword();
+
+        ChangeUserNameRequest request = ChangeUserNameRequest.builder()
+                .name(RandomData.randomValidFullName())
+                .build();
+
+        new ValidatedCrudRequester<ChangeUserNameResponse>(
+                RequestSpecs.authAsUser(username, password),
+                Endpoint.CHANGE_USER_NAME,
+                ResponseSpecs.requestReturnsOK())
+                .put(request);
     }
 
     // позитивный тест: проверка успешное изменение имени
@@ -59,12 +69,14 @@ public class ChangeUserNameTest extends BaseTest {
                         ResponseSpecs.requestReturnsOK()
                 ).put(request);
 
+        System.out.println("CHANGE USER RESPONSE: " + response);
+
         // проверка, что в ответе присутствует инфо о юзере
         // жeсткая проверка остановит тест, если объект отсутствует
-        assertThat(response.getCustomer()).isNotNull();
+        assertThat(response).isNotNull();
 
         // проверка, что сервер вернул новое имя
-        softly.assertThat(response.getCustomer().getName()).isEqualTo(request.getName());
+        softly.assertThat(response.getName()).isEqualTo(request.getName());
 
         // проверка, что новое имя сохранилось в бд
         UserDao userDao = DataBaseSteps.getUserByUsername(username);
@@ -95,6 +107,7 @@ public class ChangeUserNameTest extends BaseTest {
                         Endpoint.CHANGE_USER_NAME,
                         ResponseSpecs.requestReturnsOK()
                 ).get(Customer.class);
+        System.out.println("PROFILE BEFORE: " + profileBefore);
 
         // проверка, что профиль получен и имя заполнено
         assertThat(profileBefore).isNotNull();
