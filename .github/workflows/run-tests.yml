@@ -38,44 +38,51 @@ jobs: # этапы работы пайплайна
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
 
-
-      # какие тесты упали или завершились с фейлом
-      - name: Show failed tests
+      - name: Check database accounts
         if: always()
         run: |
-          python3 - <<'PY'
-          import glob
-          import xml.etree.ElementTree as ET
+          docker compose -f infra/docker_compose/docker-compose.yml exec -T postgres \
+            psql -U postgres -d nbank \
+            -c "SELECT id, account_number, balance FROM accounts ORDER BY id DESC LIMIT 10;"
           
-          files = glob.glob("target/surefire-reports/TEST-*.xml")
           
-          failures = 0
-          errors = 0
+          # какие тесты упали или завершились с фейлом
+          - name: Show failed tests
+            if: always()
+            run: |
+              python3 - <<'PY'
+              import glob
+              import xml.etree.ElementTree as ET
           
-          print("\n========== FAILED TESTS ==========\n")
+              files = glob.glob("target/surefire-reports/TEST-*.xml")
           
-          for file in files:
-              root = ET.parse(file).getroot()
+              failures = 0
+              errors = 0
           
-              for test in root.findall(".//testcase"):
-                  for tag in ("failure", "error"):
-                      result = test.find(tag)
+              print("\n========== FAILED TESTS ==========\n")
           
-                      if result is not None:
-                          if tag == "failure":
-                              failures += 1
-                          else:
-                              errors += 1
+              for file in files:
+                  root = ET.parse(file).getroot()
           
-                          print(f"Test: {test.get('classname')}.{test.get('name')}")
-                          print(f"Type: {tag.upper()}")
-                          print(f"Message: {result.get('message', '')}")
-                          print("Details:")
-                          print((result.text or "")[:3000])
-                          print("-" * 70)
+                  for test in root.findall(".//testcase"):
+                      for tag in ("failure", "error"):
+                          result = test.find(tag)
           
-          print("\n========== SUMMARY ==========")
-          print(f"Failures: {failures}")
-          print(f"Errors: {errors}")
-          print("================================\n")
-          PY
+                          if result is not None:
+                              if tag == "failure":
+                                  failures += 1
+                              else:
+                                  errors += 1
+          
+                              print(f"Test: {test.get('classname')}.{test.get('name')}")
+                              print(f"Type: {tag.upper()}")
+                              print(f"Message: {result.get('message', '')}")
+                              print("Details:")
+                              print((result.text or "")[:3000])
+                              print("-" * 70)
+          
+              print("\n========== SUMMARY ==========")
+              print(f"Failures: {failures}")
+              print(f"Errors: {errors}")
+              print("================================\n")
+              PY
