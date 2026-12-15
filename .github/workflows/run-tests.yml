@@ -34,6 +34,7 @@ jobs: # этапы работы пайплайна
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
 
+        # какие тесты упали или завершились с фейлом
       - name: Show failed tests
         if: always()
         run: |
