@@ -34,6 +34,8 @@ public class FraudCheckWireMockExtension implements BeforeEachCallback, AfterEac
     }
 
     private void setupWireMock(ExtensionContext context, FraudCheckMock config) {
+        // WireMock слушает все сетевые интерфейсы,
+        // чтобы backend внутри Docker мог обращаться к нему через host.docker.internal
         WireMockServer wireMockServer = new WireMockServer(
                 WireMockConfiguration.wireMockConfig().bindAddress("0.0.0.0").port(config.port())
         );
