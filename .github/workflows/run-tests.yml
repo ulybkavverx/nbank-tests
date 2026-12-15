@@ -11,13 +11,15 @@ jobs: # этапы работы пайплайна
       - name: Checkout repository # копирование файлов репы внутрь CI агента
         uses: actions/checkout@v5
 
-      - name: Set up JDK # установка JDK для работы с проектом
+      # установка JDK для работы с проектом
+      - name: Set up JDK
         uses: actions/setup-java@v5
         with:
           distribution: 'corretto'
           java-version: '24'
 
-      - name: Cache Maven repository # кеширование репы Maven для ускорения сборки
+      # кеширование репы Maven для ускорения сборки
+      - name: Cache Maven repository
         uses: actions/cache@v5
         with:
           path: ~/.m2/repository
@@ -25,14 +27,16 @@ jobs: # этапы работы пайплайна
           restore-keys:
             ${{ runner.os }}-maven-
 
-      - name: Set up services # настройка сервисов, напр., запуск Docker контейнеров
+      # настройка сервисов, напр., запуск Docker контейнеров
+      - name: Set up services
         run: |
           cd infra/docker_compose
           bash restart_docker.sh
           cd ../..
           sleep 20
 
-      - name: Run tests # запуск тестов с Maven
+      # запуск тестов с Maven
+      - name: Run tests
         run: mvn clean test -Dtest=TransferMoneyTest#transferBetweenOwnAccountsTest
         env:
           APIBASEURL: http://localhost:4111
@@ -40,49 +44,46 @@ jobs: # этапы работы пайплайна
 
       - name: Check database accounts
         if: always()
+        run: docker compose -f infra/docker_compose/docker-compose.yml exec -T postgres psql -U postgres -d nbank -c "SELECT id, account_number, balance FROM accounts ORDER BY id DESC LIMIT 10;"
+
+
+        # какие тесты упали или завершились с фейлом
+      - name: Show failed tests
+        if: always()
         run: |
-          docker compose -f infra/docker_compose/docker-compose.yml exec -T postgres \
-            psql -U postgres -d nbank \
-            -c "SELECT id, account_number, balance FROM accounts ORDER BY id DESC LIMIT 10;"
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
           
+          files = glob.glob("target/surefire-reports/TEST-*.xml")
           
-          # какие тесты упали или завершились с фейлом
-          - name: Show failed tests
-            if: always()
-            run: |
-              python3 - <<'PY'
-              import glob
-              import xml.etree.ElementTree as ET
+          failures = 0
+          errors = 0
           
-              files = glob.glob("target/surefire-reports/TEST-*.xml")
+          print("\n========== FAILED TESTS ==========\n")
           
-              failures = 0
-              errors = 0
+          for file in files:
+              root = ET.parse(file).getroot()
           
-              print("\n========== FAILED TESTS ==========\n")
+              for test in root.findall(".//testcase"):
+                  for tag in ("failure", "error"):
+                      result = test.find(tag)
           
-              for file in files:
-                  root = ET.parse(file).getroot()
+                      if result is not None:
+                          if tag == "failure":
+                              failures += 1
+                          else:
+                              errors += 1
           
-                  for test in root.findall(".//testcase"):
-                      for tag in ("failure", "error"):
-                          result = test.find(tag)
+                          print(f"Test: {test.get('classname')}.{test.get('name')}")
+                          print(f"Type: {tag.upper()}")
+                          print(f"Message: {result.get('message', '')}")
+                          print("Details:")
+                          print((result.text or "")[:3000])
+                          print("-" * 70)
           
-                          if result is not None:
-                              if tag == "failure":
-                                  failures += 1
-                              else:
-                                  errors += 1
-          
-                              print(f"Test: {test.get('classname')}.{test.get('name')}")
-                              print(f"Type: {tag.upper()}")
-                              print(f"Message: {result.get('message', '')}")
-                              print("Details:")
-                              print((result.text or "")[:3000])
-                              print("-" * 70)
-          
-              print("\n========== SUMMARY ==========")
-              print(f"Failures: {failures}")
-              print(f"Errors: {errors}")
-              print("================================\n")
-              PY
+          print("\n========== SUMMARY ==========")
+          print(f"Failures: {failures}")
+          print(f"Errors: {errors}")
+          print("================================\n")
+          PY
