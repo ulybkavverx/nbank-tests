@@ -26,7 +26,11 @@ jobs: # этапы работы пайплайна
             ${{ runner.os }}-maven-
 
       - name: Set up services # настройка сервисов, напр., запуск Docker контейнеров
-        run: cd infra/docker_compose && bash restart_docker.sh && cd ../..
+        run: |
+          cd infra/docker_compose
+          bash restart_docker.sh
+          cd ../..
+          sleep 20
 
       - name: Run tests # запуск тестов с Maven
         run: mvn clean test -q
