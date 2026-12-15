@@ -37,7 +37,7 @@ jobs: # этапы работы пайплайна
 
       # запуск тестов с Maven
       - name: Run tests
-        run: mvn clean test -Dtest=TransferMoneyTest#transferBetweenOwnAccountsTest
+        run: mvn clean test -q
         env:
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
