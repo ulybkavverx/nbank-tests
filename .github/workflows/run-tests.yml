@@ -33,3 +33,43 @@ jobs: # этапы работы пайплайна
         env:
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
+
+      - name: Show failed tests
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+          
+          files = glob.glob("target/surefire-reports/TEST-*.xml")
+          
+          failures = 0
+          errors = 0
+          
+          print("\n========== FAILED TESTS ==========\n")
+
+        for file in files:
+          root = ET.parse(file).getroot()
+
+        for test in root.findall(".//testcase"):
+          for tag in ("failure", "error"):
+            result = test.find(tag)
+
+          if result is not None:
+            if tag == "failure":
+              failures += 1
+            else:
+              errors += 1
+
+            print(f"Test: { test.get('classname') }.{test.get('name')}")
+            print(f"Type: { tag.upper() }")
+                        print(f"Message: { result.get('message', '') }")
+                        print("Details:")
+                            print((result.text or "")[:3000])
+                            print("-" * 70)
+                            
+                            print("\n========== SUMMARY ==========")
+        print(f"Failures: { failures }")
+        print(f"Errors: { errors }")
+        print("================================\n")
+                            PY
