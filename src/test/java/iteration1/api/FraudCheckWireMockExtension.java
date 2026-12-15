@@ -35,7 +35,7 @@ public class FraudCheckWireMockExtension implements BeforeEachCallback, AfterEac
 
     private void setupWireMock(ExtensionContext context, FraudCheckMock config) {
         WireMockServer wireMockServer = new WireMockServer(
-                WireMockConfiguration.wireMockConfig().port(config.port())
+                WireMockConfiguration.wireMockConfig().bindAddress("0.0.0.0").port(config.port())
         );
 
         wireMockServer.start();
