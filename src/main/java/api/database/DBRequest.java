@@ -6,7 +6,11 @@ import api.dao.UserDao;
 import lombok.Builder;
 import lombok.Data;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -89,7 +93,9 @@ public class DBRequest {
                 if (conditions != null && !conditions.isEmpty()) {
                     sql.append(" WHERE ");
                     for (int i = 0; i < conditions.size(); i++) {
-                        if (i > 0) sql.append(" AND ");
+                        if (i > 0) {
+                            sql.append(" AND ");
+                        }
                         sql.append(conditions.get(i).getColumn()).append(" ").append(conditions.get(i).getOperator()).append(" ?");
                     }
                 }

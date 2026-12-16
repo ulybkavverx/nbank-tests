@@ -1,6 +1,20 @@
 package api.requests.skelethon;
 
-import api.models.*;
+import api.models.BaseModel;
+import api.models.ChangeUserNameRequest;
+import api.models.ChangeUserNameResponse;
+import api.models.CreateAccountResponse;
+import api.models.CreateUserRequest;
+import api.models.CreateUserResponse;
+import api.models.DepositMoneyRequest;
+import api.models.DepositRequest;
+import api.models.DepositResponse;
+import api.models.FraudCheckResponse;
+import api.models.LoginUserRequest;
+import api.models.LoginUserResponse;
+import api.models.TransferMoneyRequest;
+import api.models.TransferRequest;
+import api.models.TransferResponse;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 

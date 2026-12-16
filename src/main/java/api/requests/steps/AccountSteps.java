@@ -1,6 +1,10 @@
 package api.requests.steps;
 
-import api.models.*;
+import api.models.CreateAccountResponse;
+import api.models.DepositRequest;
+import api.models.DepositResponse;
+import api.models.TransferRequest;
+import api.models.TransferResponse;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.requesters.ValidatedCrudRequester;
 import api.specs.RequestSpecs;

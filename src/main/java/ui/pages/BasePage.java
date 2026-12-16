@@ -2,7 +2,11 @@ package ui.pages;
 
 import api.models.CreateUserRequest;
 import api.specs.RequestSpecs;
-import com.codeborne.selenide.*;
+import com.codeborne.selenide.ElementsCollection;
+import com.codeborne.selenide.Selenide;
+import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.Selectors;
+import com.codeborne.selenide.WebDriverRunner;
 import org.openqa.selenium.Alert;
 import org.openqa.selenium.NoAlertPresentException;
 import org.openqa.selenium.NoSuchSessionException;
@@ -14,7 +18,9 @@ import java.time.Duration;
 import java.util.List;
 import java.util.function.Function;
 
-import static com.codeborne.selenide.Selenide.*;
+import static com.codeborne.selenide.Selenide.$;
+import static com.codeborne.selenide.Selenide.executeJavaScript;
+import static com.codeborne.selenide.Selenide.switchTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public abstract class BasePage<T extends BasePage> {
@@ -63,7 +69,9 @@ public abstract class BasePage<T extends BasePage> {
     }
 
     public static void closeAlertIfPresent() {
-        if (!WebDriverRunner.hasWebDriverStarted()) return;
+        if (!WebDriverRunner.hasWebDriverStarted()) {
+            return;
+        }
 
         try {
             WebDriverRunner.getWebDriver().switchTo().alert().accept();

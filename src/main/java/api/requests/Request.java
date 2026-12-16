@@ -11,7 +11,7 @@ public abstract class Request<T extends BaseModel> {
 
     public Request(RequestSpecification requestSpecification, ResponseSpecification responseSpecification) {
         this.requestSpecification = requestSpecification;
-        this.responseSpecification =responseSpecification;
+        this.responseSpecification = responseSpecification;
     }
 
     public abstract ValidatableResponse post(T model);

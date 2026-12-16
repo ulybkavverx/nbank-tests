@@ -1,6 +1,15 @@
 package api.requests.steps;
 
-import api.models.*;
+import api.models.Account;
+import api.models.BaseModel;
+import api.models.ChangeUserNameRequest;
+import api.models.ChangeUserNameResponse;
+import api.models.CreateAccountResponse;
+import api.models.CreateUserResponse;
+import api.models.DepositMoneyRequest;
+import api.models.TransferMoneyRequest;
+import api.models.TransferRequest;
+import api.models.TransferResponse;
 import api.requests.AccountRequester;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.requesters.CrudRequester;
