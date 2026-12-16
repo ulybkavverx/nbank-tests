@@ -7,14 +7,18 @@ import api.models.CreateUserRequest;
 import api.requests.steps.AdminSteps;
 import api.requests.steps.UserSteps;
 import common.annotations.APIVersion;
+import common.annotations.FraudCheckMock;
 import iteration1.api.BaseTest;
+import iteration1.api.FraudCheckWireMockExtension;
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @APIVersion("with_database")
+@ExtendWith(FraudCheckWireMockExtension.class)
 public class TransferMoneyTest extends BaseTest {
 
     // шаги для отправителя и получателя перевода
@@ -200,6 +204,7 @@ public class TransferMoneyTest extends BaseTest {
 
     // ТС 23: Перевод между своими аккаунтами
     @Test
+    @FraudCheckMock
     public void transferBetweenOwnAccountsTest() {
         double amount = RandomData.randomNonBoundaryTransferAmount();
         performSuccessfulTransfer(senderSteps, 1, senderSteps, 0, amount);
