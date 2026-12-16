@@ -60,7 +60,8 @@ jobs: # этапы работы пайплайна
       - name: Find failed transfer in backend logs
         if: always()
         run: |
-          docker compose -f infra/docker_compose/docker-compose.yml logs backend 2>&1 | grep -C 20 "3270.17" || true
+          docker compose -f infra/docker_compose/docker-compose.yml logs backend 2>&1 \
+          | grep -E -i -C 10 "transfer|fraud|verification_required|pending|blocked" || true
 
 
         # какие тесты упали или завершились с фейлом
