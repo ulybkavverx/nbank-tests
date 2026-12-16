@@ -18,6 +18,20 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @APIVersion("with_database")
+/*
+Подключение FraudCheckWireMockExtension и добавление @FraudCheckMock, тк есть проблема в CI:
+Backend при переводе обращается к сервису Fraud Check по адресу host.docker.internal:8090
+В TransferMoneyTest WireMock раньше не запускался
+Поэтому проверка перевода могла зависеть от реального ответа Fraud Check,
+а перевод мог получить статус VERIFICATION_REQUIRED вместо обычного успешного выполнения
+Из-за этого балансы не менялись, хотя тест ожидал успешный перевод
+
+Итог:
+@ExtendWith(FraudCheckWireMockExtension.class) подключает расширение, которое запускает WireMock
+@FraudCheckMock задаёт тестовый ответ Fraud Check. По умолчанию это SUCCESS и APPROVED
+Изоляция тест от внешнего сервиса Fraud Check, чтобы он проверял именно перевод между своими счетами,
+a не зависел от результата проверки мошенничества
+ */
 @ExtendWith(FraudCheckWireMockExtension.class)
 public class TransferMoneyTest extends BaseTest {
 
@@ -203,6 +217,8 @@ public class TransferMoneyTest extends BaseTest {
     }
 
     // ТС 23: Перевод между своими аккаунтами
+    // Используем стандартный успешный ответ Fraud Check,
+    // чтобы перевод между своими счетами выполнялся без блокировки или дополнительной проверки
     @Test
     @FraudCheckMock
     public void transferBetweenOwnAccountsTest() {

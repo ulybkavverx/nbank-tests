@@ -35,13 +35,6 @@ jobs: # этапы работы пайплайна
           cd ../..
           sleep 20
 
-      - name: Check fraud service on host
-        run: |
-          echo "Checking port 8090"
-          curl -i --max-time 5 http://localhost:8090/fraud-check || true
-          echo "Checking Docker containers"
-          docker ps --format "table {{.Names}}\t{{.Ports}}"
-
       # запуск тестов с Maven
       - name: Run tests
         run: mvn clean test -q
@@ -49,29 +42,7 @@ jobs: # этапы работы пайплайна
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
 
-      - name: Check database accounts
-        if: always()
-        run: docker compose -f infra/docker_compose/docker-compose.yml exec -T postgres psql -U postgres -d nbank -c "SELECT id, account_number, balance FROM accounts ORDER BY id DESC LIMIT 10;"
-
-      - name: Check database transactions
-        if: always()
-        run: |
-          docker compose -f infra/docker_compose/docker-compose.yml exec -T postgres \
-          psql -U postgres -d nbank -c \
-          "SELECT id, account_id, related_account_id, amount, type, status FROM transactions ORDER BY id DESC LIMIT 20;"
-
-      - name: Show backend logs
-        if: always()
-        run: docker compose -f infra/docker_compose/docker-compose.yml logs backend --tail=200
-
-      - name: Find failed transfer in backend logs
-        if: always()
-        run: |
-          docker compose -f infra/docker_compose/docker-compose.yml logs backend --tail=100 2>&1 \
-          | grep -E -i -C 3 "transfer with fraud check|transfer successful|verification_required|fraud service response"
-
-
-        # какие тесты упали или завершились с фейлом
+      # какие тесты упали или завершились с фейлом
       - name: Show failed tests
         if: always()
         run: |
