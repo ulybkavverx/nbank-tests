@@ -24,7 +24,7 @@ jobs:
 
       # Сборка проекта и проверка Checkstyle
       - name: Build project and run Checkstyle
-        run: ./mvnw clean verify -DskipTests
+        run: mvn clean verify -DskipTests
 
       # Настройка Docker Buildx
       - name: Set up Docker Buildx
