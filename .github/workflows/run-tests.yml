@@ -53,6 +53,10 @@ jobs: # этапы работы пайплайна
           psql -U postgres -d nbank -c \
           "SELECT id, account_id, related_account_id, amount, type, status FROM transactions ORDER BY id DESC LIMIT 20;"
 
+      - name: Show backend logs
+        if: always()
+        run: docker compose -f infra/docker_compose/docker-compose.yml logs backend --tail=200
+
 
         # какие тесты упали или завершились с фейлом
       - name: Show failed tests
