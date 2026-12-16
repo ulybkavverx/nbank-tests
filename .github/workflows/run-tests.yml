@@ -35,6 +35,13 @@ jobs: # этапы работы пайплайна
           cd ../..
           sleep 20
 
+      - name: Check fraud service on host
+        run: |
+          echo "Checking port 8090"
+          curl -i --max-time 5 http://localhost:8090/fraud-check || true
+          echo "Checking Docker containers"
+          docker ps --format "table {{.Names}}\t{{.Ports}}"
+
       # запуск тестов с Maven
       - name: Run tests
         run: mvn clean test -q
