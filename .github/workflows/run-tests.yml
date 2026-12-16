@@ -46,6 +46,13 @@ jobs: # этапы работы пайплайна
         if: always()
         run: docker compose -f infra/docker_compose/docker-compose.yml exec -T postgres psql -U postgres -d nbank -c "SELECT id, account_number, balance FROM accounts ORDER BY id DESC LIMIT 10;"
 
+      - name: Check database transactions
+        if: always()
+        run: |
+          docker compose -f infra/docker_compose/docker-compose.yml exec -T postgres \
+          psql -U postgres -d nbank -c \
+          "SELECT id, account_id, related_account_id, amount, type, status FROM transactions ORDER BY id DESC LIMIT 20;"
+
 
         # какие тесты упали или завершились с фейлом
       - name: Show failed tests
