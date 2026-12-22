@@ -76,7 +76,7 @@ jobs: # этапы работы пайплайна
         if: always()
         run: |
           mkdir -p allure-history/${{ github.run_number }}
-          cp swagger-coverage-report.html allure-history/${{ github.run_number }}
+          sudo cp swagger-coverage-report.html allure-history/${{ github.run_number }}
 
       # Копируем HTML-отчет Swagger покрытия в папку истории, чтобы публиковать его вместе с Allure
       - name: Publish test report
