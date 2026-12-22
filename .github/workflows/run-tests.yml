@@ -64,10 +64,7 @@ jobs: # этапы работы пайплайна
 
       - name: Check Swagger report files
         if: always()
-        run: |
-          pwd
-          find . -name "swagger-coverage-report.html"
-          find . -name "*.html"
+        run: find . -name "swagger-coverage-report.html" -print
 
       # Генерируем Allure отчет с учетом истории
       - name: Build Swagger coverage report
