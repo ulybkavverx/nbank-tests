@@ -43,6 +43,7 @@ jobs: # этапы работы пайплайна
           UIBASEURL: http://frontend
 
       - name: Run Swagger coverage
+        if: always()
         run: .swagger-coverage-commandline/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
 
       # Генерируем HTML-отчет по API покрытию даже если тесты упали
@@ -61,10 +62,6 @@ jobs: # этапы работы пайплайна
           gh_pages: gh-pages
           allure_results: target/allure-results
           allure_history: allure-history
-
-      - name: Check Swagger report files
-        if: always()
-        run: find . -name "swagger-coverage-report.html" -print
 
       # Генерируем Allure отчет с учетом истории
       - name: Build Swagger coverage report
