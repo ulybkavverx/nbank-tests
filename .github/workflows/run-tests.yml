@@ -52,7 +52,7 @@ jobs: # этапы работы пайплайна
       - name: Run Swagger coverage
         if: always()
         run: ./swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
-              
+
       # Генерируем HTML-отчет по API покрытию даже если тесты упали
       - name: Load test report history
         uses: actions/checkout@v6
