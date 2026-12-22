@@ -15,6 +15,7 @@ jobs: # этапы работы пайплайна
         run: |
           wget https://github.com/viclovsky/swagger-coverage/releases/download/1.5.0/swagger-coverage-1.5.0.zip
           unzip swagger-coverage-1.5.0.zip -d .swagger-coverage-commandline
+          chmod +x .swagger-coverage-commandline/swagger-coverage-commandline-1.5.0/bin/swagger-coverage-commandline
 
       - name: Check Swagger Coverage CLI
         run: find .swagger-coverage-commandline -maxdepth 4 -type f
@@ -52,8 +53,7 @@ jobs: # этапы работы пайплайна
 
       - name: Run Swagger coverage
         if: always()
-        run: .swagger-coverage-commandline/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
-
+        run: .swagger-coverage-commandline/swagger-coverage-commandline-1.5.0/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
       # Генерируем HTML-отчет по API покрытию даже если тесты упали
       - name: Load test report history
         uses: actions/checkout@v6
@@ -74,7 +74,9 @@ jobs: # этапы работы пайплайна
       # Генерируем Allure отчет с учетом истории
       - name: Build Swagger coverage report
         if: always()
-        run: cp swagger-coverage-report.html allure-history/${{ github.run_number }}
+        run: |
+          mkdir -p allure-history/${{ github.run_number }}
+          cp swagger-coverage-report.html allure-history/${{ github.run_number }}
 
       # Копируем HTML-отчет Swagger покрытия в папку истории, чтобы публиковать его вместе с Allure
       - name: Publish test report
