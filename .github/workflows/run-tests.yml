@@ -11,6 +11,14 @@ jobs: # этапы работы пайплайна
       - name: Checkout repository # копирование файлов репы внутрь CI агента
         uses: actions/checkout@v5
 
+      - name: Install Swagger Coverage CLI
+        run: |
+          wget https://github.com/viclovsky/swagger-coverage/releases/download/1.5.0/swagger-coverage-1.5.0.zip
+          unzip swagger-coverage-1.5.0.zip -d .swagger-coverage-commandline
+
+      - name: Check Swagger Coverage CLI
+        run: find .swagger-coverage-commandline -maxdepth 4 -type f
+
       # установка JDK для работы с проектом
       - name: Set up JDK
         uses: actions/setup-java@v5
