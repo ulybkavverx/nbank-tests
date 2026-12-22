@@ -42,6 +42,12 @@ jobs: # этапы работы пайплайна
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
 
+      - name: Install Swagger Coverage CLI
+        run: |
+          wget https://github.com/viclovsky/swagger-coverage/releases/download/1.5.0/swagger-coverage-1.5.0.zip
+          unzip swagger-coverage-1.5.0.zip -d .swagger-coverage-commandline
+          chmod +x .swagger-coverage-commandline/bin/swagger-coverage-commandline
+
       - name: Run Swagger coverage
         if: always()
         run: .swagger-coverage-commandline/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
