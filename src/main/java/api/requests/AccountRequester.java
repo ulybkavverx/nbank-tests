@@ -1,5 +1,6 @@
 package api.requests;
 
+import api.configs.Config;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import api.models.Account;
@@ -10,6 +11,7 @@ import static io.restassured.RestAssured.given;
 
 // Класс отвечает за получение аккаунтов пользователя
 public class AccountRequester {
+    private static final String API_VERSION = Config.getProperty("apiVersion");
     private final RequestSpecification requestSpecification;
     private final ResponseSpecification responseSpecification;
 
@@ -22,7 +24,7 @@ public class AccountRequester {
     public List<Account> getAccounts() {
         return given()
                 .spec(requestSpecification)
-                .get("/customer/accounts")
+                .get(API_VERSION + "/customer/accounts")
                 .then()
                 .assertThat()
                 .spec(responseSpecification)
