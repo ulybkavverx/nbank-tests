@@ -53,12 +53,23 @@ jobs: # этапы работы пайплайна
 
       - name: Show backend logs
         if: always()
-        run: |
-          docker compose -f infra/docker_compose/docker-compose.yml logs --tail=100 backend
+        working-directory: infra/docker_compose
+        run: docker compose logs --tail=100 backend
 
       - name: Run Swagger coverage
         if: always()
-        run: .swagger-coverage-commandline/swagger-coverage-commandline-1.5.0/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
+        run: |
+          CLI=$(find .swagger-coverage-commandline -type f -name swagger-coverage-commandline | head -n 1)
+
+          if [ -z "$CLI" ]; then
+          echo "Swagger Coverage CLI not found"
+          find .swagger-coverage-commandline -maxdepth 5 -type f
+          exit 1
+          fi
+
+          chmod +x "$CLI"
+          "$CLI" -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
+
       # Генерируем HTML-отчет по API покрытию даже если тесты упали
       - name: Load test report history
         uses: actions/checkout@v6
