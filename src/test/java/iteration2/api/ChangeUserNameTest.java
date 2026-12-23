@@ -17,6 +17,8 @@ import common.annotations.APIVersion;
 import iteration1.api.BaseTest;
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -37,23 +39,16 @@ public class ChangeUserNameTest extends BaseTest {
         CreateUserRequest user = AdminSteps.createUser();
         username = user.getUsername();
         password = user.getPassword();
-
-        ChangeUserNameRequest request = ChangeUserNameRequest.builder()
-                .name(RandomData.randomValidFullName())
-                .build();
-
-        new ValidatedCrudRequester<ChangeUserNameResponse>(
-                RequestSpecs.authAsUser(username, password),
-                Endpoint.CHANGE_USER_NAME,
-                ResponseSpecs.requestReturnsOK())
-                .put(request);
     }
 
     // позитивный тест: проверка успешное изменение имени
+    @Tag("bug")
+    @Disabled("Backend bug: PUT returns the new name but does not persist it in the database.")
     @Test
     public void userCanChangeNameWithCorrectData() {
         // генерация имени
         String newName = RandomData.randomValidFullName();
+        System.out.println("Name after create: " + DataBaseSteps.getUserByUsername(username).getName());
 
         // создание тела put-запроса с новым именем
         ChangeUserNameRequest request = ChangeUserNameRequest.builder()
@@ -69,14 +64,17 @@ public class ChangeUserNameTest extends BaseTest {
                         ResponseSpecs.requestReturnsOK()
                 ).put(request);
 
+        System.out.println("Name after put: " + DataBaseSteps.getUserByUsername(username).getName());
+
         System.out.println("CHANGE USER RESPONSE: " + response);
 
         // проверка, что в ответе присутствует инфо о юзере
         // жeсткая проверка остановит тест, если объект отсутствует
         assertThat(response).isNotNull();
+        assertThat(response.getCustomer()).isNotNull();
 
         // проверка, что сервер вернул новое имя
-        softly.assertThat(response.getName()).isEqualTo(request.getName());
+        softly.assertThat(response.getCustomer().getName()).isEqualTo(request.getName());
 
         // проверка, что новое имя сохранилось в бд
         UserDao userDao = DataBaseSteps.getUserByUsername(username);

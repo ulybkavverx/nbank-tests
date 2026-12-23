@@ -18,6 +18,8 @@ public class CreateUserRequest extends BaseModel {
     private String password;
     @GeneratingRule(regex = "^USER$")
     private String role;
+    @GeneratingRule(regex = "^[A-Z][a-z]{2,10} [A-Z][a-z]{2,10}$")
+    private String name;
 
     public static CreateUserRequest getAdmin() {
         return CreateUserRequest.builder()

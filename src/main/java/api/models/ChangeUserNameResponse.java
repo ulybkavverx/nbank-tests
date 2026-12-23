@@ -12,8 +12,6 @@ import lombok.NoArgsConstructor;
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ChangeUserNameResponse extends BaseModel {
-    private long id;
-    private String username;
-    private String name;
-    private String role;
+    private String message;
+    private Customer customer;
 }

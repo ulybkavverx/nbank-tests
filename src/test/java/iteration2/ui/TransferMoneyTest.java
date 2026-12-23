@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import ui.pages.BankAlert;
 import ui.pages.TransferPage;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @APIVersion("with_database")
@@ -48,9 +49,9 @@ public class TransferMoneyTest extends BaseUiTest {
         // создание счета получателя через api
         CreateAccountResponse receiverAccount = recipientSteps.createAccount();
 
-        // генерация и назначение случайного имени получателя через api
-        String recipientName = RandomData.randomValidFullName();
-        recipientSteps.changeUserName(recipientName);
+        // получение зарегистрированного имени получателя через api
+        String recipientName = recipientSteps.getProfile().getName();
+        assertThat(recipientName).isNotBlank();
 
         // получение балансов обоих счетов ДО трансфера через api и бд
         double senderBalanceBefore = senderSteps.getAccountBalance(senderAccount.getId());
@@ -92,9 +93,9 @@ public class TransferMoneyTest extends BaseUiTest {
         // создание счета получателя через api
         CreateAccountResponse receiverAccount = recipientSteps.createAccount();
 
-        // генерация и назначение случайного имени получателя через api
-        String recipientName = RandomData.randomValidFullName();
-        recipientSteps.changeUserName(recipientName);
+        // получение зарегистрированного имени получателя через api
+        String recipientName = recipientSteps.getProfile().getName();
+        assertThat(recipientName).isNotBlank();
 
         // получение баланса обоих счетов ДО трансфера через api и бд
         double senderBalanceBefore = senderSteps.getAccountBalance(senderAccount.getId());
@@ -136,9 +137,9 @@ public class TransferMoneyTest extends BaseUiTest {
         // создание счета получателя через api
         CreateAccountResponse receiverAccount = recipientSteps.createAccount();
 
-        // генерация и назначение случайного имени получателя через api
-        String recipientName = RandomData.randomValidFullName();
-        recipientSteps.changeUserName(recipientName);
+        // получение зарегистрированного имени получателя через api
+        String recipientName = recipientSteps.getProfile().getName();
+        assertThat(recipientName).isNotBlank();
 
         // получение баланса обоих счетов ДО трансфера через api и бд
         double senderBalanceBefore = senderSteps.getAccountBalance(senderAccount.getId());
