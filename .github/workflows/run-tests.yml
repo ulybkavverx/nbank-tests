@@ -45,41 +45,27 @@ jobs: # этапы работы пайплайна
 
       - name: Wait for services
         run: |
-          echo "Waiting for backend..."
+          echo "=== Docker containers ==="
+           docker ps -a
           
-          for i in {1..60}; do
-            if curl -fsS http://localhost:4111/v3/api-docs > /dev/null; then
-              echo "Backend is ready!"
-              break
-            fi
-
-            if [ "$i" -eq 60 ]; then
-              echo "Backend did not start!"
-              docker ps -a
-              docker compose -f infra/docker_compose/docker-compose.yml logs --tail=150
-              exit 1
-            fi
-
-            sleep 2
-          done
-
-          echo "Waiting for frontend..."
-
-          for i in {1..60}; do
-            if curl -fsS http://localhost:3000 > /dev/null; then
-              echo "Frontend is ready!"
-              break
-            fi
-
-            if [ "$i" -eq 60 ]; then
-              echo "Frontend did not start!"
-              docker ps -a
-              docker compose -f infra/docker_compose/docker-compose.yml logs --tail=150
-              exit 1
-            fi
-
-            sleep 2
-          done
+           echo "=== Backend logs (last 50 lines) ==="
+           docker compose -f infra/docker_compose/docker-compose.yml logs --tail=50 backend
+          
+           echo "Waiting for backend..."
+          
+           for i in {1..60}; do
+             if curl -fsS http://localhost:4111/v3/api-docs > /dev/null; then
+               echo "Backend is ready!"
+               break
+             fi
+          
+             if [ "$i" -eq 60 ]; then
+               echo "Backend did not start!"
+               exit 1
+             fi
+          
+             sleep 2
+           done
 
       # запуск тестов с Maven
       - name: Run tests
