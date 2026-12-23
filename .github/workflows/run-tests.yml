@@ -36,36 +36,20 @@ jobs: # этапы работы пайплайна
           restore-keys:
             ${{ runner.os }}-maven-
 
+      - name: Check backend image architecture
+        run: |
+          docker pull nobugsme/nbank:with_fraud_check_with_swagger_fix
+          docker image inspect nobugsme/nbank:with_fraud_check_with_swagger_fix \
+            --format 'OS: {{.Os}}, Architecture: {{.Architecture}}'
+          echo "Runner architecture:"
+          uname -m
+
       # настройка сервисов, напр., запуск Docker контейнеров
       - name: Set up services
         run: |
           cd infra/docker_compose
           bash restart_docker.sh
           cd ../..
-
-      - name: Wait for services
-        run: |
-          echo "=== Docker containers ==="
-           docker ps -a
-          
-           echo "=== Backend logs (last 50 lines) ==="
-           docker compose -f infra/docker_compose/docker-compose.yml logs --tail=50 backend
-          
-           echo "Waiting for backend..."
-          
-           for i in {1..60}; do
-             if curl -fsS http://localhost:4111/v3/api-docs > /dev/null; then
-               echo "Backend is ready!"
-               break
-             fi
-          
-             if [ "$i" -eq 60 ]; then
-               echo "Backend did not start!"
-               exit 1
-             fi
-          
-             sleep 2
-           done
 
       # запуск тестов с Maven
       - name: Run tests
