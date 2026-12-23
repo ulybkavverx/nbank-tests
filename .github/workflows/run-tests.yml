@@ -51,6 +51,11 @@ jobs: # этапы работы пайплайна
           UIBASEURL: http://frontend
           APIVERSION: /api/v1
 
+      - name: Show backend logs
+        if: always()
+        run: |
+          docker compose -f infra/docker_compose/docker-compose.yml logs --tail=100 backend
+
       - name: Run Swagger coverage
         if: always()
         run: .swagger-coverage-commandline/swagger-coverage-commandline-1.5.0/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
