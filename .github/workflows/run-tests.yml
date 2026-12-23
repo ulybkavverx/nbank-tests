@@ -44,6 +44,12 @@ jobs: # этапы работы пайплайна
           echo "Runner architecture:"
           uname -m
 
+      - name: Check alternative backend image
+        run: |
+          docker pull --platform linux/amd64 nobugsme/nbank:with_validation_fix_with_swagger
+          docker image inspect nobugsme/nbank:with_validation_fix_with_swagger \
+            --format 'OS: {{.Os}}, Architecture: {{.Architecture}}'
+
       # настройка сервисов, напр., запуск Docker контейнеров
       - name: Set up services
         run: |
