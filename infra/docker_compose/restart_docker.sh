@@ -27,5 +27,5 @@ echo ">>> Запуск Docker Compose"
 docker compose up -d
 
 echo ">>> Проверка архитектуры запущенного backend"
-docker inspect "$(docker compose ps -q backend)" \
-  --format 'Image: {{.Config.Image}}, Architecture: {{.Platform}}'
+docker image inspect "$(docker compose images -q backend)" \
+  --format 'OS: {{.Os}}, Architecture: {{.Architecture}}'
