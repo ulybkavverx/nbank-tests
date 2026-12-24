@@ -36,6 +36,12 @@ jobs: # этапы работы пайплайна
           restore-keys:
             ${{ runner.os }}-maven-
 
+      - name: Check backend image architecture
+        run: |
+          docker pull nobugsme/nbank:with_validation_fix_with_swagger
+          docker image inspect nobugsme/nbank:with_validation_fix_with_swagger \
+            --format 'OS: {{.Os}}, Architecture: {{.Architecture}}'
+
       # настройка сервисов, напр., запуск Docker контейнеров
       - name: Set up services
         run: |
@@ -50,11 +56,6 @@ jobs: # этапы работы пайплайна
           APIBASEURL: http://localhost:4111
           UIBASEURL: http://frontend
           APIVERSION: /api/v1
-
-      - name: Show backend logs
-        if: always()
-        working-directory: infra/docker_compose
-        run: docker compose logs --tail=100 backend
 
       - name: Run Swagger coverage
         if: always()
