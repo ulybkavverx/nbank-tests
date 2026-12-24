@@ -1,7 +1,6 @@
 services:
   backend:
-    image: nobugsme/nbank:with_fraud_check_with_swagger_fix
-    platform: linux/arm64
+    image: nobugsme/nbank:with_fraud_check_with_approve
     ports:
       - "4111:4111"
       # Обеспечивает доступ к хосту на Linux (GitHub Actions)

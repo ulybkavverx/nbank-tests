@@ -167,8 +167,8 @@ public class TransferWithFraudCheckTest extends BaseTest {
         TransferResponse transferResponse = testData.executeTransfer();
 
         TransferResponse expectedResponse = TransferResponse.builder()
-                .status("APPROVED")
-                .message("Transfer approved and processed immediately")
+                .status("VERIFICATION_REQUIRED")
+                .message("Additional verification required")
                 .amount(testData.getTransferAmount())
                 .senderAccountId(testData.getSenderAccount().getId())
                 .receiverAccountId(testData.getReceiverAccount().getId())
