@@ -42,9 +42,6 @@ public class DepositMoneyTest extends BaseTest {
     private CreateAccountResponse createAccountWithZeroBalance() {
         CreateAccountResponse account = userSteps.createAccount();
 
-        System.out.println("=== ACCOUNTS FROM API ===");
-        System.out.println(userSteps.getAccounts());
-
         AccountDao dbAccount = DBRequest.builder()
                 .requestType(DBRequest.RequestType.SELECT)
                 .table("accounts")
@@ -60,21 +57,15 @@ public class DepositMoneyTest extends BaseTest {
 
     // пополнение счета и проверка баланса через api и бд
     private void depositAndCheckBalance(long accountId, double amount) {
-        // пополнение через api
-        userSteps.depositMoney(accountId, amount, HttpStatus.SC_OK);
-
+        userSteps.depositMoney(
+                accountId,
+                amount,
+                HttpStatus.SC_OK
+        );
         // проверка баланса через api
         checkBalance(userSteps.getAccountBalance(accountId), amount);
 
         // проверка баланса через бд
-        AccountDao dbAccountAfterDeposit = DBRequest.builder()
-                .requestType(DBRequest.RequestType.SELECT)
-                .table("accounts")
-                .where(Condition.equalTo("id", accountId))
-                .extractAs(AccountDao.class);
-
-        System.out.println("DB account AFTER deposit: " + dbAccountAfterDeposit);
-
         DataBaseAssertions.assertAccountBalance(accountId, amount);
     }
 
