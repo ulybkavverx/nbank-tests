@@ -52,18 +52,19 @@ jobs: # этапы работы пайплайна
       - name: Wait for backend
         run: |
           for i in {1..60}; do
-          if curl -fsS http://localhost:4111/v3/api-docs > /dev/null; then
-            echo ">>> Backend and Swagger are ready"
-            exit 0
-          fi
-          sleep 5
-         done
+             echo ">>> Checking backend: attempt $i/60"
+             if curl -fsS http://localhost:4111/v3/api-docs > /dev/null; then
+               echo ">>> Backend and Swagger are ready"
+               exit 0
+             fi
+             sleep 5
+           done
           
-          echo ">>> Backend failed to start"
-          cd infra/docker_compose
-          docker compose ps
-          docker compose logs --tail=100 backend
-          exit 1
+           echo ">>> Backend failed to start"
+           cd infra/docker_compose
+           docker compose ps
+           docker compose logs --tail=100 backend
+           exit 1
 
       # запуск тестов с Maven
       - name: Run tests
