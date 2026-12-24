@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -e
+
 echo ">>> Остановить Docker Compose"
 docker compose down
 

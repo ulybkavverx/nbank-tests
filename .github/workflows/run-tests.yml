@@ -36,12 +36,34 @@ jobs: # этапы работы пайплайна
           restore-keys:
             ${{ runner.os }}-maven-
 
+      # QEMU позволит запускать ARM-образ backend на AMD64-раннере
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
       # настройка сервисов, напр., запуск Docker контейнеров
       - name: Set up services
         run: |
           cd infra/docker_compose
           bash restart_docker.sh
           cd ../..
+
+      - name: Wait for backend
+        run: |
+          for i in {1..60}; do
+          if curl -fsS http://localhost:4111/v3/api-docs > /dev/null; then
+            echo ">>> Backend and Swagger are ready"
+            exit 0
+          fi
+          sleep 5
+         done
+          
+          echo ">>> Backend failed to start"
+          cd infra/docker_compose
+          docker compose ps
+          docker compose logs --tail=100 backend
+          exit 1
 
       # запуск тестов с Maven
       - name: Run tests
@@ -55,13 +77,13 @@ jobs: # этапы работы пайплайна
         if: always()
         run: |
           CLI=$(find .swagger-coverage-commandline -type f -name swagger-coverage-commandline | head -n 1)
-
+          
           if [ -z "$CLI" ]; then
           echo "Swagger Coverage CLI not found"
           find .swagger-coverage-commandline -maxdepth 5 -type f
           exit 1
           fi
-
+          
           chmod +x "$CLI"
           "$CLI" -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
 

@@ -1,6 +1,8 @@
 package iteration2.api;
 
 import api.dao.AccountDao;
+import api.database.Condition;
+import api.database.DBRequest;
 import api.database.DataBaseAssertions;
 import api.generators.RandomData;
 import api.models.Account;
@@ -39,6 +41,18 @@ public class DepositMoneyTest extends BaseTest {
     // создание нового счета и проверка начального баланса через api и бд
     private CreateAccountResponse createAccountWithZeroBalance() {
         CreateAccountResponse account = userSteps.createAccount();
+
+        System.out.println("=== ACCOUNTS FROM API ===");
+        System.out.println(userSteps.getAccounts());
+
+        AccountDao dbAccount = DBRequest.builder()
+                .requestType(DBRequest.RequestType.SELECT)
+                .table("accounts")
+                .where(Condition.equalTo("id", account.getId()))
+                .extractAs(AccountDao.class);
+
+        System.out.println("DB account: " + dbAccount);
+
         softly.assertThat(account.getBalance()).isEqualTo(0.0);
         DataBaseAssertions.assertAccountBalance(account.getId(), 0.0);
         return account;
@@ -46,15 +60,21 @@ public class DepositMoneyTest extends BaseTest {
 
     // пополнение счета и проверка баланса через api и бд
     private void depositAndCheckBalance(long accountId, double amount) {
-        userSteps.depositMoney(
-                accountId,
-                amount,
-                HttpStatus.SC_OK
-        );
+        // пополнение через api
+        userSteps.depositMoney(accountId, amount, HttpStatus.SC_OK);
+
         // проверка баланса через api
         checkBalance(userSteps.getAccountBalance(accountId), amount);
 
         // проверка баланса через бд
+        AccountDao dbAccountAfterDeposit = DBRequest.builder()
+                .requestType(DBRequest.RequestType.SELECT)
+                .table("accounts")
+                .where(Condition.equalTo("id", accountId))
+                .extractAs(AccountDao.class);
+
+        System.out.println("DB account AFTER deposit: " + dbAccountAfterDeposit);
+
         DataBaseAssertions.assertAccountBalance(accountId, amount);
     }
 
