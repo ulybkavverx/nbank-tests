@@ -75,6 +75,7 @@ jobs: # этапы работы пайплайна
           APIVERSION: /api/v1
 
       - name: Run Swagger coverage
+        id: swagger_coverage
         if: always()
         run: |
           CLI=$(find .swagger-coverage-commandline -type f -name swagger-coverage-commandline | head -n 1)
@@ -88,40 +89,53 @@ jobs: # этапы работы пайплайна
           chmod +x "$CLI"
           "$CLI" -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
 
-      # Генерируем HTML-отчет по API покрытию даже если тесты упали
+      # Клонируем ветку gh-pages, где хранится история отчетов Allure
       - name: Load test report history
+        id: load_history
         uses: actions/checkout@v6
         if: always()
         with:
           ref: gh-pages
           path: gh-pages
 
-      # Клонируем ветку gh-pages, где хранится история отчетов Allure
+      # Генерируем Allure отчет даже при падении тестов
       - name: Build test report
+        id: build_report
         uses: simple-elf/allure-report-action@v1.15
-        if: always()
+        if: ${{ always() && steps.load_history.outcome == 'success' }}
         with:
           gh_pages: gh-pages
           allure_results: target/allure-results
           allure_history: allure-history
 
-      # Генерируем Allure отчет с учетом истории
+      # Копируем Swagger отчет только при успешной генерации отчетов
       - name: Build Swagger coverage report
-        if: always()
+        id: build_swagger_report
+        if: ${{ always() && steps.build_report.outcome == 'success' && steps.swagger_coverage.outcome == 'success' }}
         run: |
-          mkdir -p allure-history/${{ github.run_number }}
-          sudo cp swagger-coverage-report.html allure-history/${{ github.run_number }}
+          sudo cp swagger-coverage-report.html allure-history/${{ github.run_number }}/
 
-      # Копируем HTML-отчет Swagger покрытия в папку истории, чтобы публиковать его вместе с Allure
+      # Проверяем наличие отчетов перед публикацией
+      - name: Validate reports
+        id: validate_reports
+        if: ${{ always() && steps.build_swagger_report.outcome == 'success' }}
+        run: |
+          test -s allure-history/index.html
+          test -s allure-history/${{ github.run_number }}/index.html
+          test -s allure-history/${{ github.run_number }}/swagger-coverage-report.html
+          test -s allure-history/last-history/history-trend.json
+
+      # Публикуем только успешно сформированные отчеты
       - name: Publish test report
         uses: peaceiris/actions-gh-pages@v4
-        if: always()
+        if: ${{ always() && steps.validate_reports.outcome == 'success' }}
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
           publish_dir: allure-history
+          keep_files: true
 
-      # Публикуем отчеты в ветку gh-pages через GitHub Actions
+      # Останавливаем сервисы независимо от результата пайплайна
       - name: Clean up services
         if: always()
         run: cd infra/docker_compose && docker compose down
