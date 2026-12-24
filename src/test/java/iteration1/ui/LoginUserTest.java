@@ -4,6 +4,7 @@ import api.database.DataBaseAssertions;
 import api.models.CreateUserRequest;
 import api.models.UserRole;
 import api.requests.steps.AdminSteps;
+import api.requests.steps.UserSteps;
 import com.codeborne.selenide.Condition;
 import common.annotations.APIVersion;
 import common.annotations.Browsers;
@@ -33,9 +34,18 @@ public class LoginUserTest extends BaseUiTest {
     public void userCanLoginWithCorrectDataTest() {
         CreateUserRequest user = AdminSteps.createUser();
 
+        UserSteps userSteps = new UserSteps(
+                user.getUsername(),
+                user.getPassword()
+        );
+
+        String name = userSteps.getProfile().getName();
+        String expectedName = name == null || name.isBlank() ? "noname" : name;
+
         new LoginPage().open().login(user.getUsername(), user.getPassword())
                 .getPage(UserDashboard.class).getWelcomeText()
-                .shouldBe(Condition.visible).shouldHave(Condition.text("Welcome, noname!"));
+                .shouldBe(Condition.visible)
+                .shouldHave(Condition.exactText("Welcome, " + expectedName + "!"));
 
         // проверка через бд: юзер существует
         DataBaseAssertions.assertUserExists(
