@@ -17,22 +17,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Comparator;
+
 @APIVersion("with_database")
 /*
-Подключение FraudCheckWireMockExtension и добавление @FraudCheckMock, тк есть проблема в CI:
-Backend при переводе обращается к сервису Fraud Check по адресу host.docker.internal:8090
-В TransferMoneyTest WireMock раньше не запускался
-Поэтому проверка перевода могла зависеть от реального ответа Fraud Check,
-а перевод мог получить статус VERIFICATION_REQUIRED вместо обычного успешного выполнения
-Из-за этого балансы не менялись, хотя тест ожидал успешный перевод
-
-Итог:
-@ExtendWith(FraudCheckWireMockExtension.class) подключает расширение, которое запускает WireMock
-@FraudCheckMock задаёт тестовый ответ Fraud Check. По умолчанию это SUCCESS и APPROVED
-Изоляция тест от внешнего сервиса Fraud Check, чтобы он проверял именно перевод между своими счетами,
-a не зависел от результата проверки мошенничества
+Изолируем тесты переводов от внешнего сервиса Fraud Check
+WireMock возвращает успешный ответ SUCCESS / APPROVED
  */
 @ExtendWith(FraudCheckWireMockExtension.class)
+@FraudCheckMock
 public class TransferMoneyTest extends BaseTest {
 
     // шаги для отправителя и получателя перевода
@@ -59,9 +52,13 @@ public class TransferMoneyTest extends BaseTest {
         }
     }
 
-    // получение акка пользователя по его индексу в списке
+    // получение счета по индексу после сортировки по id
+    // так как api может возвращать счета в разном порядке
     private Account getAccount(UserSteps userSteps, int accountIdx) {
-        return userSteps.getAccounts().get(accountIdx);
+        return userSteps.getAccounts().stream()
+                .sorted(Comparator.comparingInt(Account::getId))
+                .toList()
+                .get(accountIdx);
     }
 
     // получение акка пользователя по его id, чтобы после перевода проверить именно тот же счет
@@ -220,7 +217,6 @@ public class TransferMoneyTest extends BaseTest {
     // Используем стандартный успешный ответ Fraud Check,
     // чтобы перевод между своими счетами выполнялся без блокировки или дополнительной проверки
     @Test
-    @FraudCheckMock
     public void transferBetweenOwnAccountsTest() {
         double amount = RandomData.randomNonBoundaryTransferAmount();
         performSuccessfulTransfer(senderSteps, 1, senderSteps, 0, amount);

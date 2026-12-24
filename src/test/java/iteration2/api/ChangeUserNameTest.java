@@ -48,7 +48,6 @@ public class ChangeUserNameTest extends BaseTest {
     public void userCanChangeNameWithCorrectData() {
         // генерация имени
         String newName = RandomData.randomValidFullName();
-        System.out.println("Name after create: " + DataBaseSteps.getUserByUsername(username).getName());
 
         // создание тела put-запроса с новым именем
         ChangeUserNameRequest request = ChangeUserNameRequest.builder()
@@ -63,10 +62,6 @@ public class ChangeUserNameTest extends BaseTest {
                         Endpoint.CHANGE_USER_NAME,
                         ResponseSpecs.requestReturnsOK()
                 ).put(request);
-
-        System.out.println("Name after put: " + DataBaseSteps.getUserByUsername(username).getName());
-
-        System.out.println("CHANGE USER RESPONSE: " + response);
 
         // проверка, что в ответе присутствует инфо о юзере
         // жeсткая проверка остановит тест, если объект отсутствует
@@ -105,7 +100,6 @@ public class ChangeUserNameTest extends BaseTest {
                         Endpoint.CHANGE_USER_NAME,
                         ResponseSpecs.requestReturnsOK()
                 ).get(Customer.class);
-        System.out.println("PROFILE BEFORE: " + profileBefore);
 
         // проверка, что профиль получен и имя заполнено
         assertThat(profileBefore).isNotNull();
