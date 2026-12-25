@@ -228,4 +228,30 @@ public class TransferMoneyTest extends BaseTest {
         double amount = RandomData.randomNonBoundaryTransferAmount();
         performSuccessfulTransfer(senderSteps, 1, receiverSteps, 0, amount);
     }
+
+    // ТС: 25 попытка перевода денег юзером с чужого счета
+    @Test
+    public void userCannotTransferMoneyFromAnotherUsersAccountTest() {
+        double amount = RandomData.randomNonBoundaryTransferAmount();
+
+        // получение чужого счета, с которого пытаемся списать деньги и пополняем чужой счет
+        Account foreignAccount = getAccount(receiverSteps, 0);
+        receiverSteps.fundAtLeast(foreignAccount.getId(), amount);
+
+        // получение актуального состояния чужого счета после пополнения
+        Account foreignAccountBefore = getAccountById(receiverSteps, foreignAccount.getId());
+        // получение состояния своего счета до попытки перевода
+        Account ownAccountBefore = getAccount(senderSteps, 0);
+
+        // попытка перевести деньги с чужого счета на свой
+        transfer(
+                foreignAccountBefore.getId(),
+                ownAccountBefore.getId(),
+                amount,
+                HttpStatus.SC_FORBIDDEN
+        );
+
+        // проверка, что балансы обоих счетов не изменились через api и бд
+        assertBalancesUnchanged(receiverSteps, foreignAccountBefore, senderSteps, ownAccountBefore);
+    }
 }
