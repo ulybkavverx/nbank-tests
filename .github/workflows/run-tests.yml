@@ -1,0 +1,154 @@
+name: Run tests
+
+# триггер
+on: [ push, workflow_dispatch ]
+
+jobs: # этапы работы пайплайна
+  run-tests:
+    name: Set up services (review apps) and run tests
+    runs-on: ubuntu-latest
+    steps: # шаги внутри job
+      - name: Checkout repository # копирование файлов репы внутрь CI агента
+        uses: actions/checkout@v5
+
+      - name: Install Swagger Coverage CLI
+        run: |
+          wget https://github.com/viclovsky/swagger-coverage/releases/download/1.5.0/swagger-coverage-1.5.0.zip
+          unzip swagger-coverage-1.5.0.zip -d .swagger-coverage-commandline
+          chmod +x .swagger-coverage-commandline/swagger-coverage-commandline-1.5.0/bin/swagger-coverage-commandline
+
+      - name: Check Swagger Coverage CLI
+        run: find .swagger-coverage-commandline -maxdepth 4 -type f
+
+      # установка JDK для работы с проектом
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'corretto'
+          java-version: '24'
+
+      # кеширование репы Maven для ускорения сборки
+      - name: Cache Maven repository
+        uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys:
+            ${{ runner.os }}-maven-
+
+      # настройка сервисов, напр., запуск Docker контейнеров
+      - name: Set up services
+        run: |
+          cd infra/docker_compose
+          bash restart_docker.sh
+          cd ../..
+
+      - name: Wait for backend
+        run: |
+          for i in {1..60}; do
+             echo ">>> Checking backend: attempt $i/60"
+             if curl -fsS http://localhost:4111/v3/api-docs > /dev/null; then
+               echo ">>> Backend and Swagger are ready"
+               exit 0
+             fi
+             sleep 5
+           done
+          
+           echo ">>> Backend failed to start"
+           cd infra/docker_compose
+           docker compose ps
+           docker compose logs --tail=100 backend
+           exit 1
+
+      # запуск тестов с Maven
+      - name: Run tests
+        run: mvn clean test -q
+        env:
+          APIBASEURL: http://localhost:4111
+          UIBASEURL: http://frontend
+          APIVERSION: /api/v1
+
+      - name: Run Swagger coverage
+        id: swagger_coverage
+        if: always()
+        run: |
+          CLI=$(find .swagger-coverage-commandline -type f -name swagger-coverage-commandline | head -n 1)
+          
+          if [ -z "$CLI" ]; then
+          echo "Swagger Coverage CLI not found"
+          find .swagger-coverage-commandline -maxdepth 5 -type f
+          exit 1
+          fi
+          
+          chmod +x "$CLI"
+          "$CLI" -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
+
+      # Клонируем ветку gh-pages, где хранится история отчетов Allure
+      - name: Load test report history
+        id: load_history
+        uses: actions/checkout@v6
+        if: always()
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      # Генерируем Allure отчет даже при падении тестов
+      - name: Build test report
+        id: build_report
+        uses: simple-elf/allure-report-action@v1.15
+        if: ${{ always() && steps.load_history.outcome == 'success' }}
+        with:
+          gh_pages: gh-pages
+          allure_results: target/allure-results
+          allure_history: allure-history
+
+      # Копируем Swagger отчет только при успешной генерации отчетов
+      - name: Build Swagger coverage report
+        id: build_swagger_report
+        if: ${{ always() && steps.build_report.outcome == 'success' && steps.swagger_coverage.outcome == 'success' }}
+        run: |
+          sudo cp swagger-coverage-report.html allure-history/${{ github.run_number }}/
+
+      # Проверяем наличие отчетов перед публикацией
+      - name: Validate reports
+        id: validate_reports
+        if: ${{ always() && steps.build_swagger_report.outcome == 'success' }}
+        run: |
+          test -s allure-history/index.html
+          test -s allure-history/${{ github.run_number }}/index.html
+          test -s allure-history/${{ github.run_number }}/swagger-coverage-report.html
+          test -s allure-history/last-history/history-trend.json
+
+      # Публикуем только успешно сформированные отчеты
+      - name: Publish test report
+        uses: peaceiris/actions-gh-pages@v4
+        if: ${{ always() && steps.validate_reports.outcome == 'success' }}
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: allure-history
+          keep_files: true
+
+      # quality gate: если покрытие API < 50%, workflow падает
+      - name: Swagger Coverage Quality Gate
+        if: always() && steps.swagger_coverage.outcome == 'success'
+        run: |
+          echo "Required Swagger Full Coverage: 50%"
+
+          COVERAGE=$(jq '.coverageOperationMap.counter | (.full / .all * 100)' swagger-coverage-results.json)
+
+          echo "Actual Swagger Full Coverage: $COVERAGE%"
+
+          if jq -e '.coverageOperationMap.counter |
+            (.all > 0 and .full >= 0 and .full <= .all and .full * 100 >= .all * 50)' \
+            swagger-coverage-results.json > /dev/null; then
+            echo "Quality Gate PASSED"
+          else
+            echo "::error::Swagger Coverage Quality Gate FAILED"
+            exit 1
+          fi
+
+      # Останавливаем сервисы независимо от результата пайплайна
+      - name: Clean up services
+        if: always()
+        run: cd infra/docker_compose && docker compose down
