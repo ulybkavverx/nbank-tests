@@ -5,8 +5,13 @@ import api.generators.RandomData;
 import api.models.Account;
 import api.models.CreateAccountResponse;
 import api.models.CreateUserRequest;
+import api.models.DepositMoneyRequest;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.steps.AdminSteps;
 import api.requests.steps.UserSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 import common.annotations.APIVersion;
 import iteration1.api.BaseTest;
 import org.apache.http.HttpStatus;
@@ -161,6 +166,32 @@ public class DepositMoneyTest extends BaseTest {
                 nonExistAccountId,
                 amount,
                 HttpStatus.SC_FORBIDDEN
+        );
+    }
+
+    // ТС 12: пополнение счета без авторизации
+    @Test
+    public void userCannotDepositMoneyWithoutAuthorizationTest() {
+        // получение состояния счета до пополнения
+        Account accountBefore = userSteps.getAccount(0);
+
+        // формируем запрос с валидной суммой пополнения
+        DepositMoneyRequest request = DepositMoneyRequest.builder()
+                .accountId(accountBefore.getId())
+                .amount(RandomData.randomNonBoundaryDepositAmount())
+                .build();
+
+        // отправка запроса без авторизации и ожидаем 401
+        new CrudRequester(
+                RequestSpecs.unauthSpec(),
+                Endpoint.DEPOSIT_MONEY,
+                ResponseSpecs.requestReturnsStatusCode(HttpStatus.SC_UNAUTHORIZED)
+        ).post(request);
+
+        // проверка неизменности баланса через api и бд
+        accountAssertions.assertBalanceUnchanged(
+                userSteps,
+                accountBefore
         );
     }
 }

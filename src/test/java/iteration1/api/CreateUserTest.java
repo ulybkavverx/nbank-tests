@@ -9,10 +9,12 @@ import api.models.comparison.ModelAssertions;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.skelethon.requesters.ValidatedCrudRequester;
+import api.requests.steps.AdminSteps;
 import api.requests.steps.DataBaseSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import common.annotations.APIVersion;
+import org.apache.hc.core5.http.HttpStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -86,5 +88,70 @@ public class CreateUserTest extends BaseTest {
         // проверка, что юзер не появился в бд
         UserDao userDao = DataBaseSteps.findUserByUsername(username);
         assertThat(userDao).isNull();
+    }
+
+    // попытка создания юзера без прав администратора
+    @Test
+    public void userCannotCreateUserWithoutAdminRoleTest() {
+        CreateUserRequest user = AdminSteps.createUser();
+
+        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
+
+        // проверка отсутствия юзера в БД до запроса
+        DataBaseAssertions.assertUserDoesNotExist(request.getUsername());
+
+        // попытка создания юзера без прав администратора
+        new CrudRequester(
+                RequestSpecs.authAsUser(user.getUsername(), user.getPassword()),
+                Endpoint.ADMIN_USER,
+                ResponseSpecs.requestReturnsStatusCode(HttpStatus.SC_FORBIDDEN)
+        ).post(request);
+
+        // проверка, что юзер не появился в бд
+        DataBaseAssertions.assertUserDoesNotExist(request.getUsername());
+    }
+
+    // попытка получения списка юзеров без прав администратора
+    @Test
+    public void userCannotGetAllUsersWithoutAdminRoleTest() {
+        CreateUserRequest user = AdminSteps.createUser();
+
+        // попытка получения списка пользователей без прав администратора
+        new CrudRequester(
+                RequestSpecs.authAsUser(user.getUsername(), user.getPassword()),
+                Endpoint.ADMIN_USER,
+                ResponseSpecs.requestReturnsStatusCode(HttpStatus.SC_FORBIDDEN)
+        ).get();
+    }
+
+    // создание юзера без авторизации
+    @Test
+    public void userCannotCreateUserWithoutAuthorizationTest() {
+        // генерация валидных данных нового юзера
+        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
+
+        // проверка отсутствия юзера в бд до запроса
+        DataBaseAssertions.assertUserDoesNotExist(request.getUsername());
+
+        // отправка запроса без авторизации и ожидаем 401
+        new CrudRequester(
+                RequestSpecs.unauthSpec(),
+                Endpoint.ADMIN_USER,
+                ResponseSpecs.requestReturnsStatusCode(HttpStatus.SC_UNAUTHORIZED)
+        ).post(request);
+
+        // проверка, что юзер не был создан в бд
+        DataBaseAssertions.assertUserDoesNotExist(request.getUsername());
+    }
+
+    // получение списка юзеров без авторизации
+    @Test
+    public void userCannotGetAllUsersWithoutAuthorizationTest() {
+        // запрашиваем список юзеров без авторизации и ожидаем 401
+        new CrudRequester(
+                RequestSpecs.unauthSpec(),
+                Endpoint.ADMIN_USER,
+                ResponseSpecs.requestReturnsStatusCode(HttpStatus.SC_UNAUTHORIZED)
+        ).get();
     }
 }

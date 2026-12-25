@@ -4,8 +4,13 @@ import api.assertions.AccountAssertions;
 import api.generators.RandomData;
 import api.models.Account;
 import api.models.CreateUserRequest;
+import api.models.TransferMoneyRequest;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.steps.AdminSteps;
 import api.requests.steps.UserSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 import common.annotations.APIVersion;
 import common.annotations.FraudCheckMock;
 import iteration1.api.BaseTest;
@@ -204,6 +209,39 @@ public class TransferMoneyTest extends BaseTest {
                 ownAccountBefore,
                 amount,
                 HttpStatus.SC_FORBIDDEN
+        );
+    }
+
+    // перевод денег без авторизации
+    @Test
+    public void userCannotTransferMoneyWithoutAuthorizationTest() {
+        // получение состояния счетов до перевода
+        Account senderBefore = senderSteps.getAccount(0);
+        Account receiverBefore = receiverSteps.getAccount(1);
+
+        // генерация валидной суммы перевода
+        double amount = RandomData.randomNonBoundaryTransferAmount();
+
+        // формирование валидного запроса на перевод
+        TransferMoneyRequest request = TransferMoneyRequest.builder()
+                .senderAccountId(senderBefore.getId())
+                .receiverAccountId(receiverBefore.getId())
+                .amount(amount)
+                .build();
+
+        // отправка запроса без авторизации и ожидаем 401
+        new CrudRequester(
+                RequestSpecs.unauthSpec(),
+                Endpoint.TRANSFER_MONEY,
+                ResponseSpecs.requestReturnsStatusCode(HttpStatus.SC_UNAUTHORIZED)
+        ).post(request);
+
+        // проверка неизменности обоих балансов через api и бд
+        accountAssertions.assertBalancesUnchanged(
+                senderSteps,
+                senderBefore,
+                receiverSteps,
+                receiverBefore
         );
     }
 }

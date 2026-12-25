@@ -12,6 +12,7 @@ import api.requests.steps.AdminSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import common.annotations.APIVersion;
+import org.apache.hc.core5.http.HttpStatus;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 
@@ -52,5 +53,32 @@ public class LoginUserTest extends BaseTest {
                 userRequest.getUsername(),
                 UserRole.USER
         );
+    }
+
+    // авторизация с неверным паролем
+    @Test
+    public void userCannotGenerateAuthTokenWithInvalidPasswordTest() {
+        // создание пользователя
+        CreateUserRequest user = AdminSteps.createUser();
+
+        // проверка существования пользователя в бд
+        DataBaseAssertions.assertUserExists(
+                user.getUsername(),
+                UserRole.USER
+        );
+
+        // формирование запроса с неверным паролем
+        LoginUserRequest request = LoginUserRequest.builder()
+                .username(user.getUsername())
+                .password(user.getPassword() + "1")
+                .build();
+
+        // попытка авторизации с неверным паролем и ожидаем 401
+        new CrudRequester(
+                RequestSpecs.unauthSpec(),
+                Endpoint.LOGIN,
+                ResponseSpecs.requestReturnsStatusCode(HttpStatus.SC_UNAUTHORIZED)
+        ).post(request)
+                .header(RequestSpecs.AUTHORIZATION_HEADER, Matchers.nullValue());
     }
 }
