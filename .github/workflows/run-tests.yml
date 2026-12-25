@@ -129,6 +129,25 @@ jobs: # этапы работы пайплайна
           publish_dir: allure-history
           keep_files: true
 
+      # quality gate: если покрытие API < 50%, workflow падает
+      - name: Swagger Coverage Quality Gate
+        if: always() && steps.swagger_coverage.outcome == 'success'
+        run: |
+          echo "Required Swagger Full Coverage: 50%"
+
+          COVERAGE=$(jq '.coverageOperationMap.counter | (.full / .all * 100)' swagger-coverage-results.json)
+
+          echo "Actual Swagger Full Coverage: $COVERAGE%"
+
+          if jq -e '.coverageOperationMap.counter |
+            (.all > 0 and .full >= 0 and .full <= .all and .full * 100 >= .all * 50)' \
+            swagger-coverage-results.json > /dev/null; then
+            echo "Quality Gate PASSED"
+          else
+            echo "::error::Swagger Coverage Quality Gate FAILED"
+            exit 1
+          fi
+
       # Останавливаем сервисы независимо от результата пайплайна
       - name: Clean up services
         if: always()
