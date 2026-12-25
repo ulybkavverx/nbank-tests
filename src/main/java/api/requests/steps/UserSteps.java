@@ -19,6 +19,7 @@ import api.specs.ResponseSpecs;
 import io.restassured.specification.RequestSpecification;
 import org.apache.http.HttpStatus;
 
+import java.util.Comparator;
 import java.util.List;
 
 public class UserSteps {
@@ -123,13 +124,27 @@ public class UserSteps {
         ).get();
     }
 
-    // получение баланса
-    public double getAccountBalance(long accountId) {
+    // получение счета по индексу после сортировки по id, тк api может возвращать счета в разном порядке
+    public Account getAccount(int accountIdx) {
+        return getAccounts().stream()
+                .sorted(Comparator.comparingInt(Account::getId))
+                .toList()
+                .get(accountIdx);
+    }
+
+    // получение конкретного счета юзера по его id
+    public Account getAccountById(long accountId) {
         return getAccounts().stream()
                 .filter(account -> account.getId() == accountId)
                 .findFirst()
-                .orElseThrow()
-                .getBalance();
+                .orElseThrow(() -> new AssertionError(
+                        "Счет с ID: " + accountId + " не найден"
+                ));
+    }
+
+    // получение актуального баланса счета по id
+    public double getAccountBalance(long accountId) {
+        return getAccountById(accountId).getBalance();
     }
 
     public TransferResponse transferWithFraudCheck(

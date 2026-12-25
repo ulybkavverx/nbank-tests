@@ -1,6 +1,6 @@
 package iteration2.api;
 
-import api.database.DataBaseAssertions;
+import api.assertions.AccountAssertions;
 import api.generators.RandomData;
 import api.models.Account;
 import api.models.CreateUserRequest;
@@ -17,8 +17,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.Comparator;
-
 @APIVersion("with_database")
 /*
 Изолируем тесты переводов от внешнего сервиса Fraud Check
@@ -32,9 +30,14 @@ public class TransferMoneyTest extends BaseTest {
     private UserSteps senderSteps;
     private UserSteps receiverSteps;
 
+    // общие проверки балансов через api и бд
+    private AccountAssertions accountAssertions;
+
     // создание новых пользователей и авторизация перед каждым тестом
     @BeforeEach
     public void setUp() {
+        accountAssertions = new AccountAssertions(softly);
+
         CreateUserRequest sender = AdminSteps.createUser();
         senderSteps = new UserSteps(sender.getUsername(), sender.getPassword());
 
@@ -52,25 +55,6 @@ public class TransferMoneyTest extends BaseTest {
         }
     }
 
-    // получение счета по индексу после сортировки по id
-    // так как api может возвращать счета в разном порядке
-    private Account getAccount(UserSteps userSteps, int accountIdx) {
-        return userSteps.getAccounts().stream()
-                .sorted(Comparator.comparingInt(Account::getId))
-                .toList()
-                .get(accountIdx);
-    }
-
-    // получение акка пользователя по его id, чтобы после перевода проверить именно тот же счет
-    private Account getAccountById(UserSteps userSteps, int accountId) {
-        return userSteps.getAccounts().stream()
-                .filter(account -> account.getId() == accountId)
-                .findFirst()
-                .orElseThrow(() -> new AssertionError(
-                        "Аккаунт с ID: " + accountId + " не найден"
-                ));
-    }
-
     // выполнение перевода от имени отправителя
     private void transfer(int senderAccountId, int receiverAccountId, double amount, int expectedStatusCode) {
         senderSteps.transferMoney(
@@ -81,47 +65,11 @@ public class TransferMoneyTest extends BaseTest {
         );
     }
 
-    // проверка, что баланс изменился на ожид сумму
-    private void assertBalanceEquals(double actualBalance, double expectedBalance, String description) {
-        softly.assertThat(Math.abs(actualBalance - expectedBalance))
-                .as(description)
-                .isLessThanOrEqualTo(0.01);
-    }
-
-    // проверка, что после успешного перевода деньги списались со счета отправителя, добавились на счет получателя
-    private void assertSuccessfulTransferBalances(
-            UserSteps senderUser,
-            Account senderBefore,
-            UserSteps receiverUser,
-            Account receiverBefore,
-            double amount
-    ) {
-        double senderBalanceAfter = getAccountById(senderUser, senderBefore.getId()).getBalance();
-        double receiverBalanceAfter = getAccountById(receiverUser, receiverBefore.getId()).getBalance();
-
-        assertBalanceEquals(
-                senderBalanceAfter,
-                senderBefore.getBalance() - amount,
-                "Баланс отправителя после перевода"
-        );
-
-        assertBalanceEquals(
-                receiverBalanceAfter,
-                receiverBefore.getBalance() + amount,
-                "Баланс получателя после перевода"
-        );
-
-        // проверка баланса отправителя через бд
-        DataBaseAssertions.assertAccountBalance((long) senderBefore.getId(), senderBefore.getBalance() - amount);
-        // проверка баланса получателя через бд
-        DataBaseAssertions.assertAccountBalance((long) receiverBefore.getId(), receiverBefore.getBalance() + amount);
-    }
-
     // выполнение успешного перевода и проверка балансов через api и бд
     private void performSuccessfulTransfer(
             UserSteps senderUser, int senderAccountIdx, UserSteps receiverUser, int receiverAccountIdx, double amount) {
-        Account senderBefore = getAccount(senderUser, senderAccountIdx);
-        Account receiverBefore = getAccount(receiverUser, receiverAccountIdx);
+        Account senderBefore = senderUser.getAccount(senderAccountIdx);
+        Account receiverBefore = receiverUser.getAccount(receiverAccountIdx);
 
         transfer(
                 senderBefore.getId(),
@@ -130,35 +78,37 @@ public class TransferMoneyTest extends BaseTest {
                 HttpStatus.SC_OK
         );
 
-        assertSuccessfulTransferBalances(senderUser, senderBefore, receiverUser, receiverBefore, amount);
+        accountAssertions.assertSuccessfulTransferBalances(
+                senderUser,
+                senderBefore,
+                receiverUser,
+                receiverBefore,
+                amount
+        );
     }
 
-    // проверка, что отклоненный перевод не изменил балансы счетов
-    private void assertBalancesUnchanged(
+    // выполнение отклоненного перевода и проверка неизменности балансов
+    private void performRejectedTransfer(
             UserSteps senderUser,
             Account senderBefore,
             UserSteps receiverUser,
-            Account receiverBefore
+            Account receiverBefore,
+            double amount,
+            int expectedStatusCode
     ) {
-        double senderBalanceAfter = getAccountById(senderUser, senderBefore.getId()).getBalance();
-        double receiverBalanceAfter = getAccountById(receiverUser, receiverBefore.getId()).getBalance();
-
-        assertBalanceEquals(
-                senderBalanceAfter,
-                senderBefore.getBalance(),
-                "Баланс отправителя после отклонённого перевода"
+        transfer(
+                senderBefore.getId(),
+                receiverBefore.getId(),
+                amount,
+                expectedStatusCode
         );
 
-        assertBalanceEquals(
-                receiverBalanceAfter,
-                receiverBefore.getBalance(),
-                "Баланс получателя после отклонённого перевода"
+        accountAssertions.assertBalancesUnchanged(
+                senderUser,
+                senderBefore,
+                receiverUser,
+                receiverBefore
         );
-
-        // проверка, что баланс отправителя НЕ изменился в бд
-        DataBaseAssertions.assertAccountBalance((long) senderBefore.getId(), senderBefore.getBalance());
-        // проверка, что баланс получателя НЕ изменился в бд
-        DataBaseAssertions.assertAccountBalance((long) receiverBefore.getId(), receiverBefore.getBalance());
     }
 
     // ТС 12: успешное пополнение обычной суммы
@@ -179,37 +129,41 @@ public class TransferMoneyTest extends BaseTest {
     @ParameterizedTest
     @ValueSource(doubles = {10001, 10000.01, 0, -1})
     public void invalidTransferTest(double amount) {
-        Account senderBefore = getAccount(senderSteps, 0);
-        Account receiverBefore = getAccount(receiverSteps, 1);
+        Account senderBefore = senderSteps.getAccount(0);
+        Account receiverBefore = receiverSteps.getAccount(1);
 
-        transfer(senderBefore.getId(), receiverBefore.getId(), amount, HttpStatus.SC_BAD_REQUEST);
-
-        assertBalancesUnchanged(
-                senderSteps, senderBefore,
-                receiverSteps, receiverBefore
+        performRejectedTransfer(
+                senderSteps,
+                senderBefore,
+                receiverSteps,
+                receiverBefore,
+                amount,
+                HttpStatus.SC_BAD_REQUEST
         );
     }
 
     // ТС 21: Перевод суммы, равной балансу отправителя
     @Test
     public void transferAmountEqualSendersBalance() {
-        double amount = getAccount(senderSteps, 0).getBalance();
+        double amount = senderSteps.getAccount(0).getBalance();
         performSuccessfulTransfer(senderSteps, 0, receiverSteps, 1, amount);
     }
 
     // ТС 22: Перевод суммы больше баланса отправителя
     @Test
     public void negativeTransferMoreThanBalanceTest() {
-        Account senderBefore = getAccount(senderSteps, 0);
-        Account receiverBefore = getAccount(receiverSteps, 1);
+        Account senderBefore = senderSteps.getAccount(0);
+        Account receiverBefore = receiverSteps.getAccount(1);
 
         double amount = senderBefore.getBalance() + 1;
 
-        transfer(senderBefore.getId(), receiverBefore.getId(), amount, HttpStatus.SC_BAD_REQUEST);
-
-        assertBalancesUnchanged(
-                senderSteps, senderBefore,
-                receiverSteps, receiverBefore
+        performRejectedTransfer(
+                senderSteps,
+                senderBefore,
+                receiverSteps,
+                receiverBefore,
+                amount,
+                HttpStatus.SC_BAD_REQUEST
         );
     }
 
@@ -235,23 +189,21 @@ public class TransferMoneyTest extends BaseTest {
         double amount = RandomData.randomNonBoundaryTransferAmount();
 
         // получение чужого счета, с которого пытаемся списать деньги и пополняем чужой счет
-        Account foreignAccount = getAccount(receiverSteps, 0);
+        Account foreignAccount = receiverSteps.getAccount(0);
         receiverSteps.fundAtLeast(foreignAccount.getId(), amount);
 
         // получение актуального состояния чужого счета после пополнения
-        Account foreignAccountBefore = getAccountById(receiverSteps, foreignAccount.getId());
+        Account foreignAccountBefore = receiverSteps.getAccountById(foreignAccount.getId());
         // получение состояния своего счета до попытки перевода
-        Account ownAccountBefore = getAccount(senderSteps, 0);
+        Account ownAccountBefore = senderSteps.getAccount(0);
 
-        // попытка перевести деньги с чужого счета на свой
-        transfer(
-                foreignAccountBefore.getId(),
-                ownAccountBefore.getId(),
+        performRejectedTransfer(
+                receiverSteps,
+                foreignAccountBefore,
+                senderSteps,
+                ownAccountBefore,
                 amount,
                 HttpStatus.SC_FORBIDDEN
         );
-
-        // проверка, что балансы обоих счетов не изменились через api и бд
-        assertBalancesUnchanged(receiverSteps, foreignAccountBefore, senderSteps, ownAccountBefore);
     }
 }
